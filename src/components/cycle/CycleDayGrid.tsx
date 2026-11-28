@@ -69,11 +69,11 @@ function CycleDayGridComponent({ rows, currentWeek }: Readonly<CycleDayGridProps
 
   return (
     // Long cycles (a year is 50+ rows) scroll inside the block so the wheel keeps its space.
-    <section
+    <section // NOSONAR typescript:S6847 Space must scroll the focused region, not reach the spin shortcut
       ref={scrollBoxRef}
       aria-label="Cycle weekday grid"
       // biome-ignore lint/a11y/noNoninteractiveTabindex: a scroll container must take focus so keyboard users can reach clipped weeks
-      tabIndex={0}
+      tabIndex={0} // NOSONAR typescript:S6845 keyboard users reach clipped weeks through this focus
       onKeyDown={keepSpaceInGrid}
       className="max-h-44 overflow-y-auto focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent"
     >

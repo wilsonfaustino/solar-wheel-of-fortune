@@ -58,6 +58,7 @@ function mondayOf(isoDay: string): string {
 function weekdaysByCalendarWeek(cycle: Cycle): string[][] {
   const weeks: string[][] = [];
   let currentMonday = '';
+  let currentWeek: string[] = [];
 
   for (let ms = Date.parse(cycle.start); ms <= Date.parse(cycle.end); ms += MS_PER_DAY) {
     const isoDay = toISODay(new Date(ms));
@@ -66,9 +67,10 @@ function weekdaysByCalendarWeek(cycle: Cycle): string[][] {
     const monday = mondayOf(isoDay);
     if (monday !== currentMonday) {
       currentMonday = monday;
-      weeks.push([]);
+      currentWeek = [];
+      weeks.push(currentWeek);
     }
-    weeks[weeks.length - 1].push(isoDay);
+    currentWeek.push(isoDay);
   }
   return weeks;
 }
