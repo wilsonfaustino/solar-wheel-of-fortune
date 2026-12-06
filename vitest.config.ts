@@ -2,11 +2,16 @@ import path from 'node:path';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
+// Node 25+ ships its own localStorage global, which hides happy-dom's storage in test workers
+const nodeMajorVersion = Number(process.versions.node.split('.')[0]);
+const hasNodeWebStorage = nodeMajorVersion >= 25;
+
 export default defineConfig({
   plugins: [react()],
   test: {
     globals: true,
     environment: 'happy-dom',
+    execArgv: hasNodeWebStorage ? ['--no-experimental-webstorage'] : [],
     setupFiles: ['./src/test/setup.ts'],
     // Blank the .env.local Supabase keys so unit tests never reach the live project
     env: { VITE_SUPABASE_URL: '', VITE_SUPABASE_PUBLISHABLE_KEY: '' },
