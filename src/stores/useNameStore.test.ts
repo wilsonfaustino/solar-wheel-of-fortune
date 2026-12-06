@@ -1,11 +1,6 @@
 import { mockInitialState } from '@/test/test-data';
 import { isUnavailableToday, toLocalISODay } from '@/utils/name';
-import {
-  selectActiveList,
-  selectActiveNames,
-  selectHistoryStats,
-  useNameStore,
-} from './useNameStore';
+import { selectActiveList, selectActiveNames, useNameStore } from './useNameStore';
 
 describe('useNameStore', () => {
   beforeEach(() => {
@@ -537,30 +532,6 @@ describe('useNameStore', () => {
       expect(stored).toBeDefined();
       const parsed = JSON.parse(stored!);
       expect(parsed.state.history).toHaveLength(1);
-    });
-
-    it('should return correct stats', () => {
-      const state = useNameStore.getState();
-      const name1 = state.lists[0].names[0];
-      const name2 = state.lists[0].names[1];
-
-      state.selectName(name1.id, 'wheel');
-      state.selectName(name2.id, 'wheel');
-      state.selectName(name1.id, 'wheel');
-
-      const stats = selectHistoryStats(useNameStore.getState());
-      expect(stats.total).toBe(3);
-      expect(stats.unique).toBe(2);
-      expect(stats.lastSelection).toBeInstanceOf(Date);
-    });
-
-    it('should have zero stats for empty history', () => {
-      useNameStore.setState({ history: [] });
-
-      const stats = selectHistoryStats(useNameStore.getState());
-      expect(stats.total).toBe(0);
-      expect(stats.unique).toBe(0);
-      expect(stats.lastSelection).toBeNull();
     });
   });
 

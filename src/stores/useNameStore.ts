@@ -503,16 +503,3 @@ export const selectActiveList = (state: ActiveListSlice): NameList | undefined =
 
 export const selectActiveNames = (state: ActiveListSlice): Name[] =>
   selectActiveList(state)?.names.filter((name) => !name.isExcluded) ?? [];
-
-export const selectHistoryStats = (
-  state: NameStore
-): { total: number; unique: number; lastSelection: Date | null } => {
-  const total = state.history.length;
-  const uniqueNames = new Set(state.history.map((r) => r.nameId)).size;
-  const lastSelection = state.history.at(-1)?.timestamp ?? null;
-  return {
-    total,
-    unique: uniqueNames,
-    lastSelection,
-  };
-};
