@@ -29,13 +29,8 @@ test.describe('Name Exclusion and Editing', () => {
     // Spin wheel to select ALEX
     await wheelPage.spin();
 
-    // Wait for toast
-    await page.waitForTimeout(1000);
-
     // Check if any name has a selection badge (count badge)
-    const badge = page.locator('.group .px-2.py-0\\.5').first();
-    const badgeExists = await badge.count();
-    expect(badgeExists).toBeGreaterThan(0);
+    await expect(page.locator('.group .px-2.py-0\\.5').first()).toBeVisible();
   });
 
   test('should exclude name from wheel', async ({ sidebarPage, page }) => {
@@ -50,12 +45,8 @@ test.describe('Name Exclusion and Editing', () => {
     // Exclude first name (ALEX)
     await sidebarPage.excludeName('ALEX');
 
-    // Wait for wheel to update
-    await page.waitForTimeout(500);
-
     // Verify wheel count decreased to 11
-    const wheelLabelsAfter = await page.locator('g[data-index] text').count();
-    expect(wheelLabelsAfter).toBe(11);
+    await expect(page.locator('g[data-index] text')).toHaveCount(11);
 
     // Verify ALEX is no longer visible on wheel
     const wheelText = await page.locator('g[data-index] text').allTextContents();

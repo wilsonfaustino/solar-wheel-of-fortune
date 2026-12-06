@@ -19,6 +19,8 @@ export default defineConfig({
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
+    // The wheel skips its spin animation under reduced motion; 01-wheel-spin opts back in
+    contextOptions: { reducedMotion: 'reduce' },
   },
 
   projects: [

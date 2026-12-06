@@ -16,27 +16,25 @@ export class WheelPage extends BasePage {
   }
 
   async spin() {
-    await this.centerButton.click();
-
-    // Wait for spin animation to complete (button re-enabled)
-    await expect(this.centerButton).toBeEnabled({ timeout: 10000 });
-
-    // CRITICAL: Additional 2.5s buffer for motion.div overlay to fully settle
-    // The button becomes enabled when onAnimationComplete fires, but the overlay
-    // (motion.div with absolute inset-0) can still have imperceptible micro-movements
-    // that cause Playwright to think it's intercepting pointer events
-    // Testing: 1s = flaky, 2s = mostly stable, 2.5s = reliable
-    await this.page.waitForTimeout(2500);
+    await this.spinWith(() => this.centerButton.click());
   }
 
   async spinViaKeyboard() {
-    await this.pressSpace();
-    await this.page.waitForTimeout(6000);
+    await this.spinWith(() => this.pressSpace());
   }
 
-  async waitForSpinComplete() {
-    // Wait for rotation animation to complete
-    await this.page.waitForTimeout(6000);
+  /** Each spin appends one history record, so the stored count marks the end of the spin. */
+  private async spinWith(trigger: () => Promise<void>) {
+    const recordsBefore = await this.storedHistoryCount();
+    await trigger();
+    await expect.poll(() => this.storedHistoryCount(), { timeout: 10000 }).toBe(recordsBefore + 1);
+  }
+
+  private async storedHistoryCount(): Promise<number> {
+    return await this.page.evaluate(() => {
+      const stored = localStorage.getItem('radial-randomizer-v1-state');
+      return stored ? JSON.parse(stored).state.history.length : 0;
+    });
   }
 
   async getSelectedName(): Promise<string | null> {

@@ -43,9 +43,6 @@ test.describe('Volunteer Pick', () => {
     // Click volunteer
     await sidebarPage.clickVolunteer('VOLUNTEER1');
 
-    // Wait for the name to move to excluded section
-    await page.waitForTimeout(300);
-
     // The name should now appear in the excluded section (with strikethrough)
     const excludedItem = page.locator('.group').filter({ hasText: 'VOLUNTEER1' });
     await expect(excludedItem.locator('.line-through')).toBeVisible();

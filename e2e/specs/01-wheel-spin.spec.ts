@@ -23,18 +23,16 @@ test.describe('Wheel Spin Animation', () => {
     await expect(toast).toBeVisible();
   });
 
-  test('should disable button during spin', async ({ wheelPage }) => {
-    // Start spin without awaiting completion
-    void wheelPage.centerButton.click();
+  test.describe('with the spin animation', () => {
+    test.use({ contextOptions: { reducedMotion: 'no-preference' } });
 
-    // Immediately check if button is disabled
-    await expect(wheelPage.centerButton).toBeDisabled();
+    test('should disable button during spin', async ({ wheelPage }) => {
+      // Start spin without awaiting completion
+      void wheelPage.centerButton.click();
 
-    // Wait for spin to complete
-    await wheelPage.waitForSpinComplete();
-
-    // Button should be enabled again
-    await expect(wheelPage.centerButton).toBeEnabled();
+      await expect(wheelPage.centerButton).toBeDisabled();
+      await expect(wheelPage.centerButton).toBeEnabled({ timeout: 10000 });
+    });
   });
 
   test('should show toast notification after spin', async ({ wheelPage }) => {

@@ -38,8 +38,10 @@ export class MobilePage extends BasePage {
   }
 
   async closeDrawerViaOverlay() {
-    // Click overlay (outside drawer content)
-    await this.drawerOverlay.click({ position: { x: 10, y: 10 } });
+    // The drawer covers the overlay's left side, so click near its right edge
+    const overlayBox = await this.drawerOverlay.boundingBox();
+    if (!overlayBox) throw new Error('Drawer overlay is not visible');
+    await this.drawerOverlay.click({ position: { x: overlayBox.width - 10, y: 10 } });
     await this.drawer.waitFor({ state: 'hidden' });
   }
 

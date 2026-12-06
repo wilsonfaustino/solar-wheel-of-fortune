@@ -65,12 +65,8 @@ test.describe('SettingsPanel', () => {
     // Spin wheel
     await wheelPage.spin();
 
-    // Wait 2.5 seconds for auto-exclusion (and clear selection)
-    await page.waitForTimeout(2500);
-
-    // Verify selection was cleared by checking that no name has data-selected attribute
-    const selectedNames = await page.locator('[data-selected="true"]').count();
-    expect(selectedNames).toBe(0);
+    // Auto-exclusion fires after 2 seconds and clears the selection
+    await expect(page.locator('[data-selected="true"]')).toHaveCount(0);
   });
 
   test('should persist settings across reloads', async ({ settingsPage, page }) => {

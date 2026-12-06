@@ -37,7 +37,6 @@ test.describe('Keyboard Shortcuts', () => {
     // Test 2: Export modal (need history first)
     // Spin wheel to create history
     await wheelPage.spin();
-    await page.waitForTimeout(1000);
 
     await historyPage.switchToHistoryTab();
     await historyPage.openExportModal();
