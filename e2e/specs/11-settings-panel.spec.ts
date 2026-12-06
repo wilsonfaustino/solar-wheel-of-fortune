@@ -42,7 +42,6 @@ test.describe('SettingsPanel', () => {
   test('should clear selection after exclusion when enabled', async ({
     settingsPage,
     wheelPage,
-    page,
   }) => {
     // Switch to Settings tab
     await settingsPage.openTab('settings');
@@ -57,11 +56,12 @@ test.describe('SettingsPanel', () => {
     const settings = await settingsPage.getSettingsFromStorage();
     expect(settings.clearSelectionAfterExclude).toBe(true);
 
-    // Spin wheel
     await wheelPage.spin();
+    await expect(wheelPage.selectedLabel).toHaveCount(1);
 
-    // Auto-exclusion fires after 2 seconds and clears the selection
-    await expect(page.locator('[data-selected="true"]')).toHaveCount(0);
+    // Auto-exclusion fires after 2 seconds and clears the selection in the same step
+    await expect(wheelPage.labelTexts).toHaveCount(11);
+    await expect(wheelPage.selectedLabel).toHaveCount(0);
   });
 
   test('should persist settings across reloads', async ({ settingsPage, page }) => {

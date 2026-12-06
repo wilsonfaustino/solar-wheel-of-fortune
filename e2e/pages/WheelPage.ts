@@ -7,6 +7,8 @@ export class WheelPage extends BasePage {
   readonly nameLabels: Locator;
   readonly labelTexts: Locator;
   readonly toast: Locator;
+  /** NameLabel renders the selected name with weight 600; there is no selected attribute. */
+  readonly selectedLabel: Locator;
 
   constructor(page: Page) {
     super(page);
@@ -16,6 +18,7 @@ export class WheelPage extends BasePage {
     this.nameLabels = page.locator('g[data-index]');
     this.labelTexts = page.locator('g[data-index] text');
     this.toast = page.locator('.toast-container').first();
+    this.selectedLabel = page.locator('g[data-index] text[font-weight="600"]');
   }
 
   async spin() {
