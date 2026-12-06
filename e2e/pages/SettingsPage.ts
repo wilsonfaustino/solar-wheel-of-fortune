@@ -2,22 +2,16 @@ import type { Locator, Page } from '@playwright/test';
 import { BasePage } from './BasePage';
 
 export class SettingsPage extends BasePage {
-  readonly settingsTab: Locator;
   readonly autoExcludeSwitch: Locator;
   readonly clearSelectionSwitch: Locator;
   readonly soundSwitch: Locator;
 
   constructor(page: Page) {
     super(page);
-    this.settingsTab = page.getByRole('button', { name: /settings tab/i });
     // Use IDs from SettingsPanel component
     this.autoExcludeSwitch = page.locator('#auto-exclude');
     this.clearSelectionSwitch = page.locator('#clear-selection-after-exclude');
     this.soundSwitch = page.locator('#sound-enabled');
-  }
-
-  async switchToSettingsTab() {
-    await this.settingsTab.click();
   }
 
   async toggleAutoExclude() {
@@ -28,24 +22,8 @@ export class SettingsPage extends BasePage {
     await this.clearSelectionSwitch.click();
   }
 
-  async isAutoExcludeEnabled(): Promise<boolean> {
-    return await this.autoExcludeSwitch.isChecked();
-  }
-
-  async isClearSelectionEnabled(): Promise<boolean> {
-    return await this.clearSelectionSwitch.isChecked();
-  }
-
-  async isClearSelectionVisible(): Promise<boolean> {
-    return await this.clearSelectionSwitch.isVisible();
-  }
-
   async toggleSound() {
     await this.soundSwitch.click();
-  }
-
-  async isSoundEnabled(): Promise<boolean> {
-    return await this.soundSwitch.isChecked();
   }
 
   async getSettingsFromStorage(): Promise<{

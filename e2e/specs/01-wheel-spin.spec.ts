@@ -19,7 +19,7 @@ test.describe('Wheel Spin Animation', () => {
     await wheelPage.spinViaKeyboard();
 
     // Verify toast appears
-    const toast = wheelPage.page.locator('.toast-container').first();
+    const toast = wheelPage.toast;
     await expect(toast).toBeVisible();
   });
 
@@ -39,7 +39,7 @@ test.describe('Wheel Spin Animation', () => {
     await wheelPage.spin();
 
     // Verify toast is visible
-    const toast = wheelPage.page.locator('.toast-container').first();
+    const toast = wheelPage.toast;
     await expect(toast).toBeVisible();
 
     // Verify toast contains "selected" text

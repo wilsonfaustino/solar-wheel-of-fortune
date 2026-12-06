@@ -1,77 +1,58 @@
+import { DEFAULT_NAMES } from '../../src/constants/defaults';
 import { expect, test } from '../fixtures/localStorage.fixture';
 
 test.describe('Auto-Exclude Selected Names', () => {
-  test('should auto-exclude name 2 seconds after selection', async ({ wheelPage, page }) => {
+  test('should auto-exclude name 2 seconds after selection', async ({ wheelPage }) => {
     // Verify initial state (12 names on wheel)
-    const initialCount = await page.locator('g[data-index] text').count();
-    expect(initialCount).toBe(12);
+    await expect(wheelPage.labelTexts).toHaveCount(12);
 
     // Spin wheel
     await wheelPage.spin();
 
     // Verify toast appears immediately
-    const toast = page.locator('.toast-container').first();
+    const toast = wheelPage.toast;
     await expect(toast).toBeVisible();
     await expect(toast).toContainText(/selected/i);
 
     // Auto-exclusion fires 2 seconds after selection
-    await expect(page.locator('g[data-index] text')).toHaveCount(11);
+    await expect(wheelPage.labelTexts).toHaveCount(11);
   });
 
-  test('should exclude multiple names in sequence', async ({ wheelPage, page }) => {
+  test('should exclude multiple names in sequence', async ({ wheelPage }) => {
     // Initial count
-    const initialCount = await page.locator('g[data-index] text').count();
-    expect(initialCount).toBe(12);
+    await expect(wheelPage.labelTexts).toHaveCount(12);
 
     // Each spin excludes its pick 2 seconds later (12 -> 9)
     for (const expectedCount of [11, 10, 9]) {
       await wheelPage.spin();
-      await expect(page.locator('g[data-index] text')).toHaveCount(expectedCount);
+      await expect(wheelPage.labelTexts).toHaveCount(expectedCount);
     }
   });
 
-  test('should show toast immediately and then exclude after delay', async ({
-    wheelPage,
-    page,
-  }) => {
+  test('should show toast immediately and then exclude after delay', async ({ wheelPage }) => {
     // Get initial count
-    const initialCount = await page.locator('g[data-index] text').count();
-    expect(initialCount).toBe(12);
+    await expect(wheelPage.labelTexts).toHaveCount(12);
 
     // Spin wheel
     await wheelPage.spin();
 
     // Toast should appear immediately after spin completes
-    const toast = page.locator('.toast-container').first();
+    const toast = wheelPage.toast;
     await expect(toast).toBeVisible();
     await expect(toast).toContainText(/selected/i);
 
     // Name should be excluded after the 2 second delay
-    await expect(page.locator('g[data-index] text')).toHaveCount(11);
+    await expect(wheelPage.labelTexts).toHaveCount(11);
   });
 
   test('should NOT exclude last remaining name', async ({ wheelPage, sidebarPage, page }) => {
-    // Exclude 11 names manually, leaving only 1 (correct default names)
-    const namesToExclude = [
-      'JORDAN',
-      'CASEY',
-      'MORGAN',
-      'RILEY',
-      'AVERY',
-      'TAYLOR',
-      'SKYLAR',
-      'QUINN',
-      'SAGE',
-      'ROWAN',
-      'DAKOTA',
-    ];
-
-    for (const name of namesToExclude) {
+    // Exclude every default name except ALEX
+    for (const name of DEFAULT_NAMES.slice(1)) {
       await sidebarPage.excludeName(name);
     }
 
     // Verify only 1 name left on wheel
-    await expect(page.locator('g[data-index] text')).toHaveCount(1);
+    await expect(wheelPage.labelTexts).toHaveCount(1);
 
     // Spin the wheel (should select the last name)
     await wheelPage.spin();
@@ -80,8 +61,7 @@ test.describe('Auto-Exclude Selected Names', () => {
     await page.waitForTimeout(2500);
 
     // Verify last name NOT excluded (count still 1)
-    const countAfter = await page.locator('g[data-index] text').count();
-    expect(countAfter).toBe(1);
+    await expect(wheelPage.labelTexts).toHaveCount(1);
 
     // Verify wheel still spinnable
     await expect(wheelPage.centerButton).toBeEnabled();

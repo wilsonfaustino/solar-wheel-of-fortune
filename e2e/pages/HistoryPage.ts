@@ -3,7 +3,6 @@ import { expect } from '@playwright/test';
 import { BasePage } from './BasePage';
 
 export class HistoryPage extends BasePage {
-  readonly historyTab: Locator;
   readonly historyItems: Locator;
   readonly clearHistoryButton: Locator;
   readonly exportButton: Locator;
@@ -12,7 +11,6 @@ export class HistoryPage extends BasePage {
 
   constructor(page: Page) {
     super(page);
-    this.historyTab = page.getByRole('button', { name: /history tab/i });
     this.historyItems = page
       .locator('.group')
       .filter({ has: page.getByRole('button', { name: /delete/i }) });
@@ -20,14 +18,6 @@ export class HistoryPage extends BasePage {
     this.exportButton = page.getByRole('button', { name: /export/i });
     this.statsText = page.getByText(/total.*unique/i);
     this.noHistoryMessage = page.getByText(/spin the wheel to record selections/i);
-  }
-
-  async switchToHistoryTab() {
-    await this.historyTab.click();
-  }
-
-  async getHistoryCount(): Promise<number> {
-    return await this.historyItems.count();
   }
 
   async waitForHistoryItems(expectedCount: number): Promise<void> {
@@ -55,9 +45,5 @@ export class HistoryPage extends BasePage {
 
   async openExportModal() {
     await this.exportButton.click();
-  }
-
-  async isNoHistoryMessageVisible(): Promise<boolean> {
-    return await this.noHistoryMessage.isVisible();
   }
 }

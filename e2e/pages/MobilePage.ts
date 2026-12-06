@@ -44,12 +44,4 @@ export class MobilePage extends BasePage {
     await this.drawerOverlay.click({ position: { x: overlayBox.width - 10, y: 10 } });
     await this.drawer.waitFor({ state: 'hidden' });
   }
-
-  async isDrawerVisible(): Promise<boolean> {
-    return await this.drawer.isVisible();
-  }
-
-  async isMenuButtonVisible(): Promise<boolean> {
-    return await this.menuButton.isVisible();
-  }
 }

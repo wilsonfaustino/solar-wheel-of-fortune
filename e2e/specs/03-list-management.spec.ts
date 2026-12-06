@@ -6,8 +6,7 @@ test.describe('List Management', () => {
     await sidebarPage.createList('Work');
 
     // Verify list appears in selector
-    const currentList = await sidebarPage.getCurrentListName();
-    expect(currentList).toContain('Work');
+    await expect(sidebarPage.listSelector).toContainText('Work');
   });
 
   test('should switch between lists', async ({ sidebarPage }) => {
@@ -19,7 +18,7 @@ test.describe('List Management', () => {
     await sidebarPage.switchToList('Default List');
 
     // Verify Bob not visible in Default List
-    const bobItem = sidebarPage.nameItems.filter({ hasText: 'Bob' });
+    const bobItem = sidebarPage.row('Bob');
     await expect(bobItem).not.toBeVisible();
 
     // Switch back to Work
@@ -44,8 +43,7 @@ test.describe('List Management', () => {
     await sidebarPage.deleteList('Temp List');
 
     // Verify list removed (should still show Default List)
-    const currentList = await sidebarPage.getCurrentListName();
-    expect(currentList).toContain('Default List');
+    await expect(sidebarPage.listSelector).toContainText('Default List');
   });
 
   test('should rename list inline', async ({ sidebarPage }) => {
@@ -62,7 +60,6 @@ test.describe('List Management', () => {
     await sidebarPage.switchToList('New Name');
 
     // Verify list name updated
-    const currentList = await sidebarPage.getCurrentListName();
-    expect(currentList).toContain('New Name');
+    await expect(sidebarPage.listSelector).toContainText('New Name');
   });
 });

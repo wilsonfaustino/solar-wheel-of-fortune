@@ -19,6 +19,10 @@ export class BasePage {
     await this.page.getByRole('status').getByText(text).waitFor();
   }
 
+  async openTab(tab: 'history' | 'settings' | 'cycles') {
+    await this.page.getByRole('button', { name: new RegExp(`${tab} tab`, 'i') }).click();
+  }
+
   async pressEscape() {
     await this.page.keyboard.press('Escape');
   }

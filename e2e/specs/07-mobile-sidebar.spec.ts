@@ -5,20 +5,17 @@ test.describe('Mobile Sidebar', () => {
 
   test('should open drawer on mobile header button', async ({ mobilePage, historyPage }) => {
     // Verify hamburger menu button visible
-    const isMenuVisible = await mobilePage.isMenuButtonVisible();
-    expect(isMenuVisible).toBe(true);
+    await expect(mobilePage.menuButton).toBeVisible();
 
     // Open drawer
     await mobilePage.openDrawer();
 
     // Verify drawer visible
-    const isDrawerOpen = await mobilePage.isDrawerVisible();
-    expect(isDrawerOpen).toBe(true);
+    await expect(mobilePage.drawer).toBeVisible();
 
     // Verify drawer contains History tab by trying to switch
-    await historyPage.switchToHistoryTab();
-    const noHistoryVisible = await historyPage.isNoHistoryMessageVisible();
-    expect(noHistoryVisible).toBe(true);
+    await historyPage.openTab('history');
+    await expect(historyPage.noHistoryMessage).toBeVisible();
   });
 
   test('should close drawer on overlay click', async ({ mobilePage }) => {
@@ -26,14 +23,12 @@ test.describe('Mobile Sidebar', () => {
     await mobilePage.openDrawer();
 
     // Verify drawer open
-    const isDrawerOpen = await mobilePage.isDrawerVisible();
-    expect(isDrawerOpen).toBe(true);
+    await expect(mobilePage.drawer).toBeVisible();
 
     // Close via overlay click
     await mobilePage.closeDrawerViaOverlay();
 
     // Verify drawer closed
-    const isDrawerClosed = await mobilePage.isDrawerVisible();
-    expect(isDrawerClosed).toBe(false);
+    await expect(mobilePage.drawer).toBeHidden();
   });
 });

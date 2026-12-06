@@ -6,6 +6,8 @@ export class WheelPage extends BasePage {
   readonly centerButton: Locator;
   readonly wheelContainer: Locator;
   readonly nameLabels: Locator;
+  readonly labelTexts: Locator;
+  readonly toast: Locator;
 
   constructor(page: Page) {
     super(page);
@@ -14,6 +16,8 @@ export class WheelPage extends BasePage {
     });
     this.wheelContainer = page.locator('svg').filter({ hasText: 'Wheel of Fortune' });
     this.nameLabels = page.locator('g[data-index]');
+    this.labelTexts = page.locator('g[data-index] text');
+    this.toast = page.locator('.toast-container').first();
   }
 
   async spin() {
@@ -39,10 +43,8 @@ export class WheelPage extends BasePage {
   }
 
   async getSelectedName(): Promise<string | null> {
-    const toast = this.page.locator('.toast-container').first();
-    await toast.waitFor({ timeout: 10000 });
-    const text = await toast.textContent();
-    return text;
+    await this.toast.waitFor({ timeout: 10000 });
+    return await this.toast.textContent();
   }
 
   async verifyNamesDisplayed(count: number) {

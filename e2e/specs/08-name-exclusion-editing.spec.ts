@@ -1,13 +1,12 @@
 import { expect, test } from '../fixtures/localStorage.fixture';
 
 test.describe('Name Exclusion and Editing', () => {
-  test('should show edit and exclude buttons on hover', async ({ sidebarPage, page }) => {
+  test('should show edit and exclude buttons on hover', async ({ sidebarPage }) => {
     // Wait for name list to load
-    const nameCount = await sidebarPage.getNameCount();
-    expect(nameCount).toBeGreaterThan(0);
+    await expect(sidebarPage.nameItems).toHaveCount(12);
 
     // Find the name item containing ALEX
-    const nameItem = page.locator('.group').filter({ hasText: 'ALEX' });
+    const nameItem = sidebarPage.row('ALEX');
 
     // Hover over the item
     await nameItem.hover();
@@ -33,23 +32,21 @@ test.describe('Name Exclusion and Editing', () => {
     await expect(page.locator('.group .px-2.py-0\\.5').first()).toBeVisible();
   });
 
-  test('should exclude name from wheel', async ({ sidebarPage, page }) => {
+  test('should exclude name from wheel', async ({ sidebarPage, wheelPage }) => {
     // Verify initial name count in sidebar (12 names)
-    const initialCount = await sidebarPage.getNameCount();
-    expect(initialCount).toBe(12);
+    await expect(sidebarPage.nameItems).toHaveCount(12);
 
     // Verify initial wheel has 12 name labels
-    const initialWheelLabels = await page.locator('g[data-index] text').count();
-    expect(initialWheelLabels).toBe(12);
+    await expect(wheelPage.labelTexts).toHaveCount(12);
 
     // Exclude first name (ALEX)
     await sidebarPage.excludeName('ALEX');
 
     // Verify wheel count decreased to 11
-    await expect(page.locator('g[data-index] text')).toHaveCount(11);
+    await expect(wheelPage.labelTexts).toHaveCount(11);
 
     // Verify ALEX is no longer visible on wheel
-    const wheelText = await page.locator('g[data-index] text').allTextContents();
+    const wheelText = await wheelPage.labelTexts.allTextContents();
     expect(wheelText).not.toContain('ALEX');
   });
 });

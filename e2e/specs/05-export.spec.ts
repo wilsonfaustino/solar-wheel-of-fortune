@@ -4,7 +4,7 @@ test.describe('Export Functionality', () => {
   test.use({ seededHistory: 3 });
 
   test('should export history as CSV', async ({ page, historyPage }) => {
-    await historyPage.switchToHistoryTab();
+    await historyPage.openTab('history');
     await historyPage.openExportModal();
 
     // CSV format is default, just download
@@ -18,7 +18,7 @@ test.describe('Export Functionality', () => {
   });
 
   test('should export history as JSON', async ({ page, historyPage }) => {
-    await historyPage.switchToHistoryTab();
+    await historyPage.openTab('history');
     await historyPage.openExportModal();
 
     // Select JSON format by clicking the JSON button
@@ -36,7 +36,7 @@ test.describe('Export Functionality', () => {
   });
 
   test('should use custom filename', async ({ page, historyPage }) => {
-    await historyPage.switchToHistoryTab();
+    await historyPage.openTab('history');
     await historyPage.openExportModal();
 
     // Change filename using the id selector
