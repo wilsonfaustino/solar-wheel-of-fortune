@@ -35,7 +35,7 @@ function App() {
       currentTheme: state.currentTheme,
     }))
   );
-  const markSelected = useNameStore((state) => state.markSelected);
+  const selectName = useNameStore((state) => state.selectName);
   const toggleNameExclusion = useNameStore((state) => state.toggleNameExclusion);
 
   const isMatrixTheme = currentTheme === 'matrix';
@@ -58,7 +58,7 @@ function App() {
 
   const handleSelect = useCallback(
     (name: Name) => {
-      markSelected(name.id);
+      selectName(name.id, 'wheel');
       showSelectionToast(name);
 
       // Auto-exclude after 2 seconds (only if setting is enabled and not the last name)
@@ -80,7 +80,7 @@ function App() {
         }, 2000);
       }
     },
-    [markSelected, toggleNameExclusion, autoExcludeEnabled, clearSelectionAfterExclude]
+    [selectName, toggleNameExclusion, autoExcludeEnabled, clearSelectionAfterExclude]
   );
 
   const handleToggleSidebar = useCallback(() => {

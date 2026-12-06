@@ -97,14 +97,14 @@ describe('useNameStore Integration Tests', () => {
         currentTheme: 'cyan',
       });
 
-      const { recordSelection } = useNameStore.getState();
+      const { selectName } = useNameStore.getState();
       const alice = defaultNameList.names[0];
       const bob = defaultNameList.names[1];
       const charlie = defaultNameList.names[2];
 
-      recordSelection(alice.value, alice.id, 'wheel');
-      recordSelection(bob.value, bob.id, 'wheel');
-      recordSelection(charlie.value, charlie.id, 'wheel');
+      selectName(alice.id, 'wheel');
+      selectName(bob.id, 'wheel');
+      selectName(charlie.id, 'wheel');
 
       const state = useNameStore.getState();
       expect(state.history).toHaveLength(3);
@@ -114,7 +114,7 @@ describe('useNameStore Integration Tests', () => {
 
       for (let i = 0; i < 47; i++) {
         const name = defaultNameList.names[i % 5];
-        recordSelection(name.value, name.id, 'wheel');
+        selectName(name.id, 'wheel');
       }
 
       const finalState = useNameStore.getState();
@@ -155,7 +155,7 @@ describe('useNameStore Integration Tests', () => {
         currentTheme: 'cyan',
       });
 
-      const { bulkAddNames, clearSelections, recordSelection } = useNameStore.getState();
+      const { bulkAddNames, clearSelections, selectName } = useNameStore.getState();
       const names = ['Frank', 'Grace', 'Heidi'];
 
       bulkAddNames(names);
@@ -167,8 +167,8 @@ describe('useNameStore Integration Tests', () => {
       const frank = activeList?.names.find((n) => n.value === 'FRANK');
       const grace = activeList?.names.find((n) => n.value === 'GRACE');
 
-      recordSelection(frank!.value, frank!.id, 'wheel');
-      recordSelection(grace!.value, grace!.id, 'wheel');
+      selectName(frank!.id, 'wheel');
+      selectName(grace!.id, 'wheel');
 
       state = useNameStore.getState();
       expect(state.history).toHaveLength(2);
@@ -198,7 +198,7 @@ describe('useNameStore Integration Tests', () => {
 
   describe('Complete Workflow Integration', () => {
     it('should handle complex multi-list workflow with selections and history', () => {
-      const { createList, addName, recordSelection, setActiveList } = useNameStore.getState();
+      const { createList, addName, selectName, setActiveList } = useNameStore.getState();
 
       createList('Team A');
       createList('Team B');
@@ -210,17 +210,17 @@ describe('useNameStore Integration Tests', () => {
       addName('Alice');
       addName('Bob');
 
-      setActiveList(teamBId!);
-      addName('Charlie');
-
       const alice = useNameStore
         .getState()
         .lists.find((l) => l.id === teamAId)
         ?.names.find((n) => n.value === 'ALICE');
 
       if (alice) {
-        recordSelection(alice.value, alice.id, 'wheel');
+        selectName(alice.id, 'wheel');
       }
+
+      setActiveList(teamBId!);
+      addName('Charlie');
 
       const finalState = useNameStore.getState();
       expect(finalState.lists).toHaveLength(3);

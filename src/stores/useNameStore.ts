@@ -84,7 +84,6 @@ interface NameActions {
   addName: (value: string) => void;
   deleteName: (nameId: string) => void;
   updateName: (nameId: string, updates: Partial<Name>) => void;
-  markSelected: (nameId: string) => void;
   setActiveList: (listId: string) => void;
   createList: (title: string) => void;
   importList: (shared: ParsedSharedList) => void;
@@ -101,8 +100,7 @@ interface NameActions {
   clearSelections: () => void;
   resetList: () => void;
   bulkAddNames: (names: string[]) => void;
-  recordSelection: (nameValue: string, nameId: string, selectionMethod: SelectionMethod) => void;
-  volunteerName: (nameId: string) => void;
+  selectName: (nameId: string, selectionMethod: SelectionMethod) => void;
   clearHistory: () => void;
   deleteHistoryItem: (id: string) => void;
   setTheme: (theme: Theme) => void;
@@ -216,20 +214,6 @@ export const useNameStore = create<NameStore>()(
             const name = activeList.names.find((n) => n.id === nameId);
             if (name) {
               Object.assign(name, updates);
-              activeList.updatedAt = new Date();
-            }
-          }
-        });
-      },
-
-      markSelected: (nameId: string) => {
-        set((draft) => {
-          const activeList = draft.lists.find((list) => list.id === draft.activeListId);
-          if (activeList) {
-            const name = activeList.names.find((n) => n.id === nameId);
-            if (name) {
-              name.lastSelectedAt = new Date();
-              name.selectionCount += 1;
               activeList.updatedAt = new Date();
             }
           }
@@ -455,45 +439,27 @@ export const useNameStore = create<NameStore>()(
         });
       },
 
-      recordSelection: (nameValue: string, nameId: string, selectionMethod: SelectionMethod) => {
-        set((draft) => {
-          const record: SelectionRecord = {
-            id: generateId(),
-            nameId,
-            nameValue,
-            listId: draft.activeListId || '',
-            timestamp: new Date(),
-            sessionId: '',
-            spinDuration: 0,
-            selectionMethod,
-          };
-          draft.history.push(record);
-          draft.history = trimHistoryPerList(draft.history);
-        });
-      },
-
-      volunteerName: (nameId: string) => {
+      selectName: (nameId: string, selectionMethod: SelectionMethod) => {
         set((draft) => {
           const activeList = draft.lists.find((list) => list.id === draft.activeListId);
-          if (!activeList) return;
-
-          const name = activeList.names.find((n) => n.id === nameId);
-          if (!name || name.isExcluded || isUnavailableToday(name)) return;
+          const name = activeList?.names.find((n) => n.id === nameId);
+          if (!activeList || !name || name.isExcluded || isUnavailableToday(name)) return;
 
           name.selectionCount += 1;
           name.lastSelectedAt = new Date();
-          name.isExcluded = true;
+          // A volunteer leaves the draw at once; a wheel pick leaves it later, through the auto-exclude setting
+          if (selectionMethod === 'volunteer') name.isExcluded = true;
           activeList.updatedAt = new Date();
 
           const record: SelectionRecord = {
             id: generateId(),
             nameId,
             nameValue: name.value,
-            listId: draft.activeListId || '',
+            listId: activeList.id,
             timestamp: new Date(),
             sessionId: '',
             spinDuration: 0,
-            selectionMethod: 'volunteer',
+            selectionMethod,
           };
           draft.history.push(record);
           draft.history = trimHistoryPerList(draft.history);

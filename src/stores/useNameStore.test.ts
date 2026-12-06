@@ -90,12 +90,12 @@ describe('useNameStore', () => {
     });
   });
 
-  describe('markSelected', () => {
+  describe('selectName with wheel', () => {
     it('should increment selectionCount and set lastSelectedAt', () => {
       const state = useNameStore.getState();
       const nameId = state.lists[0].names[0].id;
 
-      state.markSelected(nameId);
+      state.selectName(nameId, 'wheel');
 
       const updatedState = useNameStore.getState();
       const selectedName = updatedState.lists[0].names.find((n) => n.id === nameId);
@@ -107,13 +107,30 @@ describe('useNameStore', () => {
       const state = useNameStore.getState();
       const nameId = state.lists[0].names[0].id;
 
-      state.markSelected(nameId);
-      state.markSelected(nameId);
-      state.markSelected(nameId);
+      state.selectName(nameId, 'wheel');
+      state.selectName(nameId, 'wheel');
+      state.selectName(nameId, 'wheel');
 
       const updatedState = useNameStore.getState();
       const selectedName = updatedState.lists[0].names.find((n) => n.id === nameId);
       expect(selectedName?.selectionCount).toBe(3);
+    });
+
+    it('should record one history entry and keep the name in the draw', () => {
+      const state = useNameStore.getState();
+      const pickedName = state.lists[0].names[0];
+
+      state.selectName(pickedName.id, 'wheel');
+
+      const updatedState = useNameStore.getState();
+      expect(updatedState.history).toHaveLength(1);
+      expect(updatedState.history[0]).toMatchObject({
+        nameId: pickedName.id,
+        nameValue: pickedName.value,
+        listId: state.lists[0].id,
+        selectionMethod: 'wheel',
+      });
+      expect(updatedState.lists[0].names[0].isExcluded).toBe(false);
     });
   });
 
@@ -241,8 +258,8 @@ describe('useNameStore', () => {
   describe('clearSelections', () => {
     it('should reset selectionCount and lastSelectedAt for all names', () => {
       const state = useNameStore.getState();
-      state.markSelected(state.lists[0].names[0].id);
-      state.markSelected(state.lists[0].names[1].id);
+      state.selectName(state.lists[0].names[0].id, 'wheel');
+      state.selectName(state.lists[0].names[1].id, 'wheel');
 
       state.clearSelections();
 
@@ -258,7 +275,7 @@ describe('useNameStore', () => {
       const state = useNameStore.getState();
       const nameId = state.lists[0].names[0].id;
       state.toggleNameExclusion(nameId);
-      state.markSelected(nameId);
+      state.selectName(nameId, 'wheel');
 
       state.clearSelections();
 
@@ -273,7 +290,7 @@ describe('useNameStore', () => {
     it('should reset all names in the active list', () => {
       const state = useNameStore.getState();
       const nameId = state.lists[0].names[0].id;
-      state.markSelected(nameId);
+      state.selectName(nameId, 'wheel');
       state.toggleNameExclusion(nameId);
 
       state.resetList();
@@ -287,8 +304,8 @@ describe('useNameStore', () => {
 
     it('should reset all names including selections and exclusions', () => {
       const state = useNameStore.getState();
-      state.markSelected(state.lists[0].names[0].id);
-      state.markSelected(state.lists[0].names[1].id);
+      state.selectName(state.lists[0].names[0].id, 'wheel');
+      state.selectName(state.lists[0].names[1].id, 'wheel');
       state.toggleNameExclusion(state.lists[0].names[0].id);
       state.toggleNameExclusion(state.lists[0].names[1].id);
 
@@ -376,7 +393,7 @@ describe('useNameStore', () => {
       const firstListId = state.lists[0].id;
       const firstNameId = state.lists[0].names[0].id;
 
-      state.markSelected(firstNameId);
+      state.selectName(firstNameId, 'wheel');
 
       state.createList('Second List');
       const secondListId = useNameStore.getState().lists[1].id;
@@ -385,7 +402,7 @@ describe('useNameStore', () => {
       const secondListNameId = useNameStore.getState().lists.find((l) => l.id === secondListId)
         ?.names[0].id;
 
-      state.markSelected(secondListNameId!);
+      state.selectName(secondListNameId!, 'wheel');
 
       const updatedState = useNameStore.getState();
       const firstName = updatedState.lists
@@ -406,7 +423,7 @@ describe('useNameStore', () => {
       const nameId = state.lists[0].names[0].id;
       const nameValue = state.lists[0].names[0].value;
 
-      state.recordSelection(nameValue, nameId, 'wheel');
+      state.selectName(nameId, 'wheel');
 
       const updatedState = useNameStore.getState();
       expect(updatedState.history).toHaveLength(1);
@@ -425,8 +442,8 @@ describe('useNameStore', () => {
       const name1 = state.lists[0].names[0];
       const name2 = state.lists[0].names[1];
 
-      state.recordSelection(name1.value, name1.id, 'wheel');
-      state.recordSelection(name2.value, name2.id, 'wheel');
+      state.selectName(name1.id, 'wheel');
+      state.selectName(name2.id, 'wheel');
 
       const updatedState = useNameStore.getState();
       expect(updatedState.history).toHaveLength(2);
@@ -441,7 +458,7 @@ describe('useNameStore', () => {
       // Add 150 selections
       for (let i = 0; i < 150; i++) {
         const name = names[i % names.length];
-        state.recordSelection(name.value, name.id, 'wheel');
+        state.selectName(name.id, 'wheel');
       }
 
       const updatedState = useNameStore.getState();
@@ -453,13 +470,13 @@ describe('useNameStore', () => {
     it('should cap history per list so a busy list keeps other lists records', () => {
       const firstList = useNameStore.getState().lists[0];
       const firstName = firstList.names[0];
-      useNameStore.getState().recordSelection(firstName.value, firstName.id, 'wheel');
+      useNameStore.getState().selectName(firstName.id, 'wheel');
 
       useNameStore.getState().createList('Busy');
       useNameStore.getState().addName('Busy Name');
       const busyName = useNameStore.getState().lists[1].names[0];
       for (let i = 0; i < 150; i++) {
-        useNameStore.getState().recordSelection(busyName.value, busyName.id, 'wheel');
+        useNameStore.getState().selectName(busyName.id, 'wheel');
       }
 
       const { history } = useNameStore.getState();
@@ -471,8 +488,8 @@ describe('useNameStore', () => {
       const state = useNameStore.getState();
       const name = state.lists[0].names[0];
 
-      state.recordSelection(name.value, name.id, 'wheel');
-      state.recordSelection(name.value, name.id, 'wheel');
+      state.selectName(name.id, 'wheel');
+      state.selectName(name.id, 'wheel');
 
       const updatedState = useNameStore.getState();
       expect(updatedState.history[0].id).not.toBe(updatedState.history[1].id);
@@ -482,8 +499,8 @@ describe('useNameStore', () => {
       const state = useNameStore.getState();
       const name = state.lists[0].names[0];
 
-      state.recordSelection(name.value, name.id, 'wheel');
-      state.recordSelection(name.value, name.id, 'wheel');
+      state.selectName(name.id, 'wheel');
+      state.selectName(name.id, 'wheel');
       expect(useNameStore.getState().history).toHaveLength(2);
 
       state.clearHistory();
@@ -496,9 +513,9 @@ describe('useNameStore', () => {
       const name1 = state.lists[0].names[0];
       const name2 = state.lists[0].names[1];
 
-      state.recordSelection(name1.value, name1.id, 'wheel');
-      state.recordSelection(name2.value, name2.id, 'wheel');
-      state.recordSelection(name1.value, name1.id, 'wheel');
+      state.selectName(name1.id, 'wheel');
+      state.selectName(name2.id, 'wheel');
+      state.selectName(name1.id, 'wheel');
 
       const recordIdToDelete = useNameStore.getState().history[1].id;
       state.deleteHistoryItem(recordIdToDelete);
@@ -514,7 +531,7 @@ describe('useNameStore', () => {
 
       const state = useNameStore.getState();
       const name = state.lists[0].names[0];
-      state.recordSelection(name.value, name.id, 'wheel');
+      state.selectName(name.id, 'wheel');
 
       const stored = localStorage.getItem('radial-randomizer-v1-state');
       expect(stored).toBeDefined();
@@ -527,9 +544,9 @@ describe('useNameStore', () => {
       const name1 = state.lists[0].names[0];
       const name2 = state.lists[0].names[1];
 
-      state.recordSelection(name1.value, name1.id, 'wheel');
-      state.recordSelection(name2.value, name2.id, 'wheel');
-      state.recordSelection(name1.value, name1.id, 'wheel');
+      state.selectName(name1.id, 'wheel');
+      state.selectName(name2.id, 'wheel');
+      state.selectName(name1.id, 'wheel');
 
       const stats = selectHistoryStats(useNameStore.getState());
       expect(stats.total).toBe(3);
@@ -573,12 +590,12 @@ describe('useNameStore', () => {
     });
   });
 
-  describe('volunteerName', () => {
+  describe('selectName with volunteer', () => {
     it('should increment selectionCount and set lastSelectedAt', () => {
       const state = useNameStore.getState();
       const nameId = state.lists[0].names[0].id;
 
-      state.volunteerName(nameId);
+      state.selectName(nameId, 'volunteer');
 
       const updatedState = useNameStore.getState();
       const name = updatedState.lists[0].names.find((n) => n.id === nameId);
@@ -590,7 +607,7 @@ describe('useNameStore', () => {
       const state = useNameStore.getState();
       const nameId = state.lists[0].names[0].id;
 
-      state.volunteerName(nameId);
+      state.selectName(nameId, 'volunteer');
 
       const updatedState = useNameStore.getState();
       const name = updatedState.lists[0].names.find((n) => n.id === nameId);
@@ -602,7 +619,7 @@ describe('useNameStore', () => {
       const nameId = state.lists[0].names[0].id;
       const nameValue = state.lists[0].names[0].value;
 
-      state.volunteerName(nameId);
+      state.selectName(nameId, 'volunteer');
 
       const updatedState = useNameStore.getState();
       expect(updatedState.history).toHaveLength(1);
@@ -612,7 +629,7 @@ describe('useNameStore', () => {
     });
 
     it('should be a no-op for a missing name', () => {
-      useNameStore.getState().volunteerName('non-existent-id');
+      useNameStore.getState().selectName('non-existent-id', 'volunteer');
 
       const updatedState = useNameStore.getState();
       expect(updatedState.history).toHaveLength(0);
@@ -623,7 +640,7 @@ describe('useNameStore', () => {
       const nameId = state.lists[0].names[0].id;
       state.toggleNameExclusion(nameId);
 
-      state.volunteerName(nameId);
+      state.selectName(nameId, 'volunteer');
 
       const updatedState = useNameStore.getState();
       expect(updatedState.history).toHaveLength(0);
@@ -702,12 +719,12 @@ describe('useNameStore', () => {
       expect(getFirstName().unavailableIcon).toBeUndefined();
     });
 
-    it('should block volunteerName for an unavailable name', () => {
+    it('should block a volunteer pick for an unavailable name', () => {
       const state = useNameStore.getState();
       const nameId = getFirstName().id;
       state.setUnavailability(nameId, today(), today());
 
-      state.volunteerName(nameId);
+      state.selectName(nameId, 'volunteer');
 
       expect(useNameStore.getState().history).toHaveLength(0);
       expect(getFirstName().selectionCount).toBe(0);

@@ -31,14 +31,6 @@ vi.mock('motion/react', async (importOriginal) => {
   };
 });
 
-vi.mock('../../stores/useNameStore', () => ({
-  useNameStore: vi
-    .fn()
-    .mockImplementation((selector: (state: { recordSelection: () => void }) => unknown) =>
-      selector({ recordSelection: vi.fn() })
-    ),
-}));
-
 vi.mock('../../hooks/useMediaQuery', () => ({
   useMediaQuery: vi.fn().mockReturnValue({ isSmallScreen: false, isMediumScreen: false }),
 }));

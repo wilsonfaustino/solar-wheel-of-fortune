@@ -272,7 +272,7 @@ describe('App - Auto-Exclusion Logic', () => {
   });
 
   test('should mark name as selected before scheduling exclusion', async () => {
-    const markSelectedSpy = vi.spyOn(useNameStore.getState(), 'markSelected');
+    const selectNameSpy = vi.spyOn(useNameStore.getState(), 'selectName');
 
     render(<App />);
 
@@ -281,8 +281,8 @@ describe('App - Auto-Exclusion Logic', () => {
       wheelButton.click();
     });
 
-    // Verify markSelected called immediately
-    expect(markSelectedSpy).toHaveBeenCalledWith('name-1');
+    // Verify selectName called immediately
+    expect(selectNameSpy).toHaveBeenCalledWith('name-1', 'wheel');
 
     // Verify selectionCount updated
     const state = useNameStore.getState();
