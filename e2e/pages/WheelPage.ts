@@ -26,17 +26,19 @@ export class WheelPage extends BasePage {
     await this.spinWith(() => this.pressSpace());
   }
 
-  /** Each spin appends one history record, so the stored count marks the end of the spin. */
+  /** Each spin appends a history record; the count alone stalls once the 100-record cap trims. */
   private async spinWith(trigger: () => Promise<void>) {
-    const recordsBefore = await this.storedHistoryCount();
+    const lastRecordBefore = await this.lastStoredRecordId();
     await trigger();
-    await expect.poll(() => this.storedHistoryCount(), { timeout: 10000 }).toBe(recordsBefore + 1);
+    await expect
+      .poll(() => this.lastStoredRecordId(), { timeout: 10000 })
+      .not.toBe(lastRecordBefore);
   }
 
-  private async storedHistoryCount(): Promise<number> {
+  private async lastStoredRecordId(): Promise<string | null> {
     return await this.page.evaluate((storeKey) => {
       const stored = localStorage.getItem(storeKey);
-      return stored ? JSON.parse(stored).state.history.length : 0;
+      return stored ? (JSON.parse(stored).state.history.at(-1)?.id ?? null) : null;
     }, NAME_STORE_KEY);
   }
 
