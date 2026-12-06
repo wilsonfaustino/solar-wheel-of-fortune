@@ -1,4 +1,4 @@
-import { test as base } from '@playwright/test';
+import { test as base, type Page } from '@playwright/test';
 import {
   CyclesPage,
   HistoryPage,
@@ -9,7 +9,8 @@ import {
   WheelPage,
 } from '../pages';
 
-type MyFixtures = {
+type AppFixtures = {
+  openApp: void;
   cyclesPage: CyclesPage;
   wheelPage: WheelPage;
   sidebarPage: SidebarPage;
@@ -19,60 +20,28 @@ type MyFixtures = {
   settingsPage: SettingsPage;
 };
 
-export const test = base.extend<MyFixtures>({
-  cyclesPage: async ({ page }, use) => {
-    const cyclesPage = new CyclesPage(page);
-    await cyclesPage.goto();
-    await use(cyclesPage);
-  },
+function pageObject<PageObject>(PageObjectClass: new (page: Page) => PageObject) {
+  return async ({ page }: { page: Page }, use: (pageObject: PageObject) => Promise<void>) => {
+    await use(new PageObjectClass(page));
+  };
+}
 
-  wheelPage: async ({ page }, use) => {
-    const wheelPage = new WheelPage(page);
-    await wheelPage.goto();
-    await use(wheelPage);
-  },
-
-  sidebarPage: async ({ page }, use) => {
-    const sidebarPage = new SidebarPage(page);
-    await sidebarPage.goto();
-    await use(sidebarPage);
-  },
-
-  historyPage: async ({ page }, use) => {
-    const historyPage = new HistoryPage(page);
-    await historyPage.goto();
-    await use(historyPage);
-  },
-
-  themePage: async ({ page }, use) => {
-    const themePage = new ThemePage(page);
-    await themePage.goto();
-    await use(themePage);
-  },
-
-  mobilePage: async ({ page }, use) => {
-    const mobilePage = new MobilePage(page);
-    await mobilePage.goto();
-    await use(mobilePage);
-  },
-
-  settingsPage: async ({ page }, use) => {
-    const settingsPage = new SettingsPage(page);
-    await settingsPage.goto();
-    await use(settingsPage);
-  },
+export const test = base.extend<AppFixtures>({
+  // Every test gets a fresh browser context, so localStorage starts empty without a manual clear
+  openApp: [
+    async ({ page }, use) => {
+      await page.goto('/');
+      await use();
+    },
+    { auto: true },
+  ],
+  cyclesPage: pageObject(CyclesPage),
+  wheelPage: pageObject(WheelPage),
+  sidebarPage: pageObject(SidebarPage),
+  historyPage: pageObject(HistoryPage),
+  themePage: pageObject(ThemePage),
+  mobilePage: pageObject(MobilePage),
+  settingsPage: pageObject(SettingsPage),
 });
 
 export { expect } from '@playwright/test';
-
-// Clear localStorage before each test
-test.beforeEach(async ({ page }) => {
-  await page.goto('/');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
-});
-
-// Reset viewport after mobile tests
-test.afterEach(async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 720 });
-});

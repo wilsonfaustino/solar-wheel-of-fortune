@@ -1,11 +1,9 @@
 import { expect, test } from '../fixtures/localStorage.fixture';
 
 test.describe('Mobile Sidebar', () => {
-  test('should open drawer on mobile header button', async ({ page, mobilePage, historyPage }) => {
-    // Set viewport to mobile
-    await page.setViewportSize({ width: 375, height: 667 });
-    await page.reload();
+  test.use({ viewport: { width: 375, height: 667 } });
 
+  test('should open drawer on mobile header button', async ({ mobilePage, historyPage }) => {
     // Verify hamburger menu button visible
     const isMenuVisible = await mobilePage.isMenuButtonVisible();
     expect(isMenuVisible).toBe(true);
@@ -23,11 +21,7 @@ test.describe('Mobile Sidebar', () => {
     expect(noHistoryVisible).toBe(true);
   });
 
-  test('should close drawer on overlay click', async ({ page, mobilePage }) => {
-    // Set viewport to mobile
-    await page.setViewportSize({ width: 375, height: 667 });
-    await page.reload();
-
+  test('should close drawer on overlay click', async ({ mobilePage }) => {
     // Open drawer
     await mobilePage.openDrawer();
 
