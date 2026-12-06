@@ -2,7 +2,6 @@ import type { Locator, Page } from '@playwright/test';
 import { BasePage } from './BasePage';
 
 export class CyclesPage extends BasePage {
-  readonly cyclesTab: Locator;
   readonly nameInput: Locator;
   readonly startInput: Locator;
   readonly endInput: Locator;
@@ -20,10 +19,10 @@ export class CyclesPage extends BasePage {
   readonly addEventButton: Locator;
   readonly eventBands: Locator;
   readonly eventTooltip: Locator;
+  readonly cycleDeleteButtons: Locator;
 
   constructor(page: Page) {
     super(page);
-    this.cyclesTab = page.getByRole('button', { name: /cycles tab/i });
     this.nameInput = page.getByLabel('Cycle name');
     this.startInput = page.getByLabel('Cycle start date');
     this.endInput = page.getByLabel('Cycle end date');
@@ -41,10 +40,7 @@ export class CyclesPage extends BasePage {
     this.addEventButton = page.getByRole('button', { name: /add event/i });
     this.eventBands = page.getByTestId('cycle-event-band');
     this.eventTooltip = page.getByRole('tooltip');
-  }
-
-  async switchToCyclesTab() {
-    await this.cyclesTab.click();
+    this.cycleDeleteButtons = page.getByRole('button', { name: /^Delete Cycle/ });
   }
 
   async addCycle(name: string, start: string, end: string, cooldownWeeks = 1) {
@@ -53,13 +49,6 @@ export class CyclesPage extends BasePage {
     await this.pickDate(this.endInput, end);
     await this.cooldownWeeksInput.fill(String(cooldownWeeks));
     await this.addCycleButton.click();
-  }
-
-  cycleCard(name: string): Locator {
-    return this.page
-      .locator('div')
-      .filter({ hasText: new RegExp(`^${name}`) })
-      .last();
   }
 
   async editCycle(name: string, updates: { name?: string; start?: string; end?: string }) {
@@ -84,9 +73,5 @@ export class CyclesPage extends BasePage {
 
   async hoverEventBand(name: string) {
     await this.page.getByRole('button', { name, exact: true }).hover();
-  }
-
-  async getCycleCount(): Promise<number> {
-    return await this.page.getByRole('button', { name: /^Delete Cycle/ }).count();
   }
 }

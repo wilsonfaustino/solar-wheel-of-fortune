@@ -2,49 +2,42 @@ import { expect, test } from '../fixtures/localStorage.fixture';
 
 test.describe('Theme Switching', () => {
   test('should persist theme across reloads', async ({ page, themePage }) => {
-    await themePage.switchToSettingsTab();
+    await themePage.openTab('settings');
 
     // Select Matrix Green theme
     await themePage.selectTheme('matrix');
 
     // Verify theme applied
-    const themeApplied = await themePage.verifyThemeApplied('matrix');
-    expect(themeApplied).toBe(true);
+    await expect(themePage.documentRoot).toHaveAttribute('data-theme', 'matrix');
 
     // Reload page
     await page.reload();
 
     // Switch to Settings tab again
-    await themePage.switchToSettingsTab();
+    await themePage.openTab('settings');
 
     // Verify Matrix Green still selected
-    const isMatrixChecked = await themePage.isThemeChecked('matrix');
-    expect(isMatrixChecked).toBe(true);
+    await expect(themePage.themeRadio('matrix')).toBeChecked();
 
     // Verify theme still applied
-    const themeStillApplied = await themePage.verifyThemeApplied('matrix');
-    expect(themeStillApplied).toBe(true);
+    await expect(themePage.documentRoot).toHaveAttribute('data-theme', 'matrix');
   });
 
   test('should change visual appearance', async ({ themePage }) => {
-    await themePage.switchToSettingsTab();
+    await themePage.openTab('settings');
 
     // Verify default theme is cyan
-    const defaultTheme = await themePage.getCurrentTheme();
-    expect(defaultTheme).toBe('cyan');
+    await expect(themePage.documentRoot).toHaveAttribute('data-theme', 'cyan');
 
-    const isCyanChecked = await themePage.isThemeChecked('cyan');
-    expect(isCyanChecked).toBe(true);
+    await expect(themePage.themeRadio('cyan')).toBeChecked();
 
     // Select Sunset Orange theme
     await themePage.selectTheme('sunset');
 
     // Verify theme changed to sunset
-    const newTheme = await themePage.getCurrentTheme();
-    expect(newTheme).toBe('sunset');
+    await expect(themePage.documentRoot).toHaveAttribute('data-theme', 'sunset');
 
     // Verify RadioGroup shows Sunset as checked
-    const isSunsetChecked = await themePage.isThemeChecked('sunset');
-    expect(isSunsetChecked).toBe(true);
+    await expect(themePage.themeRadio('sunset')).toBeChecked();
   });
 });

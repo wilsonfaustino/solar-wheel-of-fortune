@@ -331,4 +331,76 @@ describe('RadialWheel', () => {
       expect(onSelect).not.toHaveBeenCalled();
     });
   });
+
+  // Auto-exclusion fires 2 seconds after a pick, often while the next spin is still running
+  describe('names list changing during a spin', () => {
+    const CAROL: Name = { ...MOCK_NAMES[1], id: '3', value: 'Carol' };
+    const unavailableToday = (name: Name): Name => ({
+      ...name,
+      unavailableFrom: toLocalISODay(new Date()),
+      unavailableUntil: toLocalISODay(new Date()),
+    });
+    // Only Bob is selectable, so every spin lands on him
+    const ALICE = unavailableToday(MOCK_NAMES[0]);
+    const BOB = MOCK_NAMES[1];
+    const UNAVAILABLE_CAROL = unavailableToday(CAROL);
+
+    const completeAnimation = () => {
+      const mockDiv = vi.mocked(m.div);
+      const lastCallProps = mockDiv.mock.calls[mockDiv.mock.calls.length - 1][0];
+      act(() => {
+        (lastCallProps.onAnimationComplete as () => void)();
+      });
+    };
+
+    it('should select the picked name when an earlier name is excluded mid-spin', () => {
+      const onSelect = vi.fn();
+      const wheelRef = createRef<RadialWheelRef>();
+      const { rerender } = render(
+        <RadialWheel ref={wheelRef} names={[ALICE, BOB, UNAVAILABLE_CAROL]} onSelect={onSelect} />
+      );
+
+      act(() => {
+        wheelRef.current?.spin();
+      });
+      rerender(<RadialWheel ref={wheelRef} names={[BOB, UNAVAILABLE_CAROL]} onSelect={onSelect} />);
+      completeAnimation();
+
+      expect(onSelect).toHaveBeenCalledTimes(1);
+      expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: BOB.id }));
+      expect(screen.getByText('Bob')).toHaveAttribute('fill', 'var(--color-accent)');
+    });
+
+    it('should not select the picked name when it is excluded mid-spin', () => {
+      const onSelect = vi.fn();
+      const wheelRef = createRef<RadialWheelRef>();
+      const { rerender } = render(
+        <RadialWheel ref={wheelRef} names={[ALICE, BOB]} onSelect={onSelect} />
+      );
+
+      act(() => {
+        wheelRef.current?.spin();
+      });
+      rerender(<RadialWheel ref={wheelRef} names={[ALICE]} onSelect={onSelect} />);
+      completeAnimation();
+
+      expect(onSelect).not.toHaveBeenCalled();
+    });
+
+    it('should keep the spin-start names on the wheel until the spin ends', () => {
+      const wheelRef = createRef<RadialWheelRef>();
+      const { rerender } = render(
+        <RadialWheel ref={wheelRef} names={[ALICE, BOB]} onSelect={vi.fn()} />
+      );
+
+      act(() => {
+        wheelRef.current?.spin();
+      });
+      rerender(<RadialWheel ref={wheelRef} names={[BOB]} onSelect={vi.fn()} />);
+      expect(screen.getByText('Alice')).toBeInTheDocument();
+
+      completeAnimation();
+      expect(screen.queryByText('Alice')).not.toBeInTheDocument();
+    });
+  });
 });

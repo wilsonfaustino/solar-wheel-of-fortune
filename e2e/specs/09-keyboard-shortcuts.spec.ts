@@ -1,23 +1,21 @@
 import { expect, test } from '../fixtures/localStorage.fixture';
 
 test.describe('Keyboard Shortcuts', () => {
-  test('should not spin when typing in input field', async ({ page, sidebarPage }) => {
+  test('should not spin when typing in input field', async ({ page, sidebarPage, wheelPage }) => {
     // Focus on Add Name input
     await sidebarPage.addNameInput.focus();
 
-    // Type a name with spaces
-    await sidebarPage.addNameInput.fill('John Doe');
+    // Type key by key so the Space keydown reaches the shortcut handler
+    await sidebarPage.addNameInput.pressSequentially('John Doe');
 
     // Wait a bit to ensure no spin triggered
     await page.waitForTimeout(1000);
 
     // Verify input still contains "John Doe" (space was not interpreted as spin command)
-    const inputValue = await sidebarPage.addNameInput.inputValue();
-    expect(inputValue).toBe('John Doe');
+    await expect(sidebarPage.addNameInput).toHaveValue('John Doe');
 
     // Verify no toast appeared (which would indicate a spin)
-    const toastCount = await page.locator('.sonner-toast').count();
-    expect(toastCount).toBe(0);
+    await expect(wheelPage.toast).toHaveCount(0);
   });
 
   test('should close all modals on Escape', async ({
@@ -37,9 +35,8 @@ test.describe('Keyboard Shortcuts', () => {
     // Test 2: Export modal (need history first)
     // Spin wheel to create history
     await wheelPage.spin();
-    await page.waitForTimeout(1000);
 
-    await historyPage.switchToHistoryTab();
+    await historyPage.openTab('history');
     await historyPage.openExportModal();
     const exportModal = page.locator('[role="dialog"]').filter({ hasText: /export history/i });
     await expect(exportModal).toBeVisible();

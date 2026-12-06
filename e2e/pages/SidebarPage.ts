@@ -36,37 +36,26 @@ export class SidebarPage extends BasePage {
     await importButton.click();
   }
 
-  async deleteName(name: string) {
-    const item = this.nameItems.filter({ hasText: name });
-    const deleteButton = item.getByRole('button', { name: /delete/i });
-    await deleteButton.click();
-  }
-
-  async editName(oldName: string, newName: string) {
-    const item = this.nameItems.filter({ hasText: oldName });
-    const editButton = item.getByRole('button', { name: /edit/i });
-    await editButton.click();
-    const input = item.getByRole('textbox');
-    await input.fill(newName);
-    await input.press('Enter');
-  }
-
   async excludeName(name: string) {
-    const item = this.nameItems.filter({ hasText: name });
+    const item = this.row(name);
     const excludeButton = item.getByRole('button', { name: /exclude/i });
     await excludeButton.click();
   }
 
   async openAvailability(name: string) {
-    const item = this.nameItems.filter({ hasText: name });
+    const item = this.row(name);
     await item
       .getByRole('button', { name: new RegExp(`set availability for ${name}`, 'i') })
       .click();
     return this.page.getByRole('dialog', { name: new RegExp(`${name} availability`, 'i') });
   }
 
+  row(name: string): Locator {
+    return this.nameItems.filter({ hasText: name });
+  }
+
   rowIcon(name: string, iconText: string) {
-    return this.nameItems.filter({ hasText: name }).getByRole('img', { name: iconText });
+    return this.row(name).getByRole('img', { name: iconText });
   }
 
   async markUnavailableToday(name: string, iconText?: string) {
@@ -89,16 +78,12 @@ export class SidebarPage extends BasePage {
   }
 
   async clickVolunteer(name: string) {
-    const item = this.nameItems.filter({ hasText: name });
+    const item = this.row(name);
     await item.hover();
     const volunteerButton = item.getByRole('button', {
       name: new RegExp(`volunteer ${name}`, 'i'),
     });
     await volunteerButton.click();
-  }
-
-  async getNameCount(): Promise<number> {
-    return await this.nameItems.count();
   }
 
   // List management methods
@@ -166,31 +151,5 @@ export class SidebarPage extends BasePage {
     await input.fill(newName);
     await input.press('Enter');
     await this.closeListMenu();
-  }
-
-  async getCurrentListName(): Promise<string | null> {
-    return await this.listSelector.textContent();
-  }
-
-  // Export modal methods
-  async selectExportFormat(format: 'csv' | 'json') {
-    const radioButton = this.page.getByRole('radio', {
-      name: new RegExp(format, 'i'),
-    });
-    await radioButton.click();
-  }
-
-  async setExportFilename(filename: string) {
-    const filenameInput = this.page.getByPlaceholder(/filename/i);
-    await filenameInput.fill(filename);
-  }
-
-  async clickExportDownload() {
-    const downloadButton = this.page.getByRole('button', { name: /download/i });
-    await downloadButton.click();
-  }
-
-  async closeExportModal() {
-    await this.pressEscape();
   }
 }

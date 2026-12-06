@@ -3,13 +3,12 @@ import { expect, test } from '../fixtures/localStorage.fixture';
 test.describe('Volunteer Pick', () => {
   test('volunteer button is visible on active name and absent on excluded name', async ({
     sidebarPage,
-    page,
   }) => {
     // Add a name so we can control the state
     await sidebarPage.addName('TestVolunteer');
 
     // Hover over the new active name to reveal action buttons
-    const activeItem = sidebarPage.nameItems.filter({ hasText: 'TESTVOLUNTEER' });
+    const activeItem = sidebarPage.row('TESTVOLUNTEER');
     await activeItem.hover();
 
     // Volunteer button should be visible on active names
@@ -20,7 +19,7 @@ test.describe('Volunteer Pick', () => {
     await sidebarPage.excludeName('TESTVOLUNTEER');
 
     // Hover over the now-excluded name
-    const excludedItem = page.locator('.group').filter({ hasText: 'TESTVOLUNTEER' });
+    const excludedItem = sidebarPage.row('TESTVOLUNTEER');
     await excludedItem.hover();
 
     // Volunteer button should NOT be present for excluded names
@@ -30,24 +29,17 @@ test.describe('Volunteer Pick', () => {
     await expect(excludedVolunteerButton).not.toBeVisible();
   });
 
-  test('clicking volunteer moves name to excluded section', async ({ sidebarPage, page }) => {
+  test('clicking volunteer moves name to excluded section', async ({ sidebarPage }) => {
     await sidebarPage.addName('Volunteer1');
 
     // Verify name is in the active section initially
-    const activeCountBefore = await page
-      .locator('.group')
-      .filter({ hasText: 'VOLUNTEER1' })
-      .count();
-    expect(activeCountBefore).toBeGreaterThan(0);
+    await expect(sidebarPage.row('VOLUNTEER1')).toBeVisible();
 
     // Click volunteer
     await sidebarPage.clickVolunteer('VOLUNTEER1');
 
-    // Wait for the name to move to excluded section
-    await page.waitForTimeout(300);
-
     // The name should now appear in the excluded section (with strikethrough)
-    const excludedItem = page.locator('.group').filter({ hasText: 'VOLUNTEER1' });
+    const excludedItem = sidebarPage.row('VOLUNTEER1');
     await expect(excludedItem.locator('.line-through')).toBeVisible();
   });
 
@@ -61,7 +53,7 @@ test.describe('Volunteer Pick', () => {
     await sidebarPage.clickVolunteer('STARVOLUNTEER');
 
     // Switch to History tab
-    await page.getByRole('button', { name: /history tab/i }).click();
+    await sidebarPage.openTab('history');
 
     // Should show the name in history
     await expect(page.getByText('STARVOLUNTEER')).toBeVisible();

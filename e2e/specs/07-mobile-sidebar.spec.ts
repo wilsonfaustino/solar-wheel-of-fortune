@@ -1,45 +1,34 @@
 import { expect, test } from '../fixtures/localStorage.fixture';
 
 test.describe('Mobile Sidebar', () => {
-  test('should open drawer on mobile header button', async ({ page, mobilePage, historyPage }) => {
-    // Set viewport to mobile
-    await page.setViewportSize({ width: 375, height: 667 });
-    await page.reload();
+  test.use({ viewport: { width: 375, height: 667 } });
 
+  test('should open drawer on mobile header button', async ({ mobilePage, historyPage }) => {
     // Verify hamburger menu button visible
-    const isMenuVisible = await mobilePage.isMenuButtonVisible();
-    expect(isMenuVisible).toBe(true);
+    await expect(mobilePage.menuButton).toBeVisible();
 
     // Open drawer
     await mobilePage.openDrawer();
 
     // Verify drawer visible
-    const isDrawerOpen = await mobilePage.isDrawerVisible();
-    expect(isDrawerOpen).toBe(true);
+    await expect(mobilePage.drawer).toBeVisible();
 
     // Verify drawer contains History tab by trying to switch
-    await historyPage.switchToHistoryTab();
-    const noHistoryVisible = await historyPage.isNoHistoryMessageVisible();
-    expect(noHistoryVisible).toBe(true);
+    await historyPage.openTab('history');
+    await expect(historyPage.noHistoryMessage).toBeVisible();
   });
 
-  test('should close drawer on overlay click', async ({ page, mobilePage }) => {
-    // Set viewport to mobile
-    await page.setViewportSize({ width: 375, height: 667 });
-    await page.reload();
-
+  test('should close drawer on overlay click', async ({ mobilePage }) => {
     // Open drawer
     await mobilePage.openDrawer();
 
     // Verify drawer open
-    const isDrawerOpen = await mobilePage.isDrawerVisible();
-    expect(isDrawerOpen).toBe(true);
+    await expect(mobilePage.drawer).toBeVisible();
 
     // Close via overlay click
     await mobilePage.closeDrawerViaOverlay();
 
     // Verify drawer closed
-    const isDrawerClosed = await mobilePage.isDrawerVisible();
-    expect(isDrawerClosed).toBe(false);
+    await expect(mobilePage.drawer).toBeHidden();
   });
 });

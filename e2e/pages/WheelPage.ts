@@ -1,56 +1,56 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import { NAME_STORE_KEY } from '../utils/storage';
 import { BasePage } from './BasePage';
 
 export class WheelPage extends BasePage {
   readonly centerButton: Locator;
-  readonly wheelContainer: Locator;
   readonly nameLabels: Locator;
+  readonly labelTexts: Locator;
+  readonly toast: Locator;
+  /** NameLabel renders the selected name with weight 600; there is no selected attribute. */
+  readonly selectedLabel: Locator;
 
   constructor(page: Page) {
     super(page);
     this.centerButton = page.getByRole('button', {
       name: /randomize selection/i,
     });
-    this.wheelContainer = page.locator('svg').filter({ hasText: 'Wheel of Fortune' });
     this.nameLabels = page.locator('g[data-index]');
+    this.labelTexts = page.locator('g[data-index] text');
+    this.toast = page.locator('.toast-container').first();
+    this.selectedLabel = page.locator('g[data-index] text[font-weight="600"]');
   }
 
   async spin() {
-    await this.centerButton.click();
-
-    // Wait for spin animation to complete (button re-enabled)
-    await expect(this.centerButton).toBeEnabled({ timeout: 10000 });
-
-    // CRITICAL: Additional 2.5s buffer for motion.div overlay to fully settle
-    // The button becomes enabled when onAnimationComplete fires, but the overlay
-    // (motion.div with absolute inset-0) can still have imperceptible micro-movements
-    // that cause Playwright to think it's intercepting pointer events
-    // Testing: 1s = flaky, 2s = mostly stable, 2.5s = reliable
-    await this.page.waitForTimeout(2500);
+    await this.spinWith(() => this.centerButton.click());
   }
 
   async spinViaKeyboard() {
-    await this.pressSpace();
-    await this.page.waitForTimeout(6000);
+    await this.spinWith(() => this.pressSpace());
   }
 
-  async waitForSpinComplete() {
-    // Wait for rotation animation to complete
-    await this.page.waitForTimeout(6000);
+  /** Each spin appends a history record; the count alone stalls once the 100-record cap trims. */
+  private async spinWith(trigger: () => Promise<void>) {
+    const lastRecordBefore = await this.lastStoredRecordId();
+    await trigger();
+    await expect
+      .poll(() => this.lastStoredRecordId(), { timeout: 10000 })
+      .not.toBe(lastRecordBefore);
+  }
+
+  private async lastStoredRecordId(): Promise<string | null> {
+    return await this.page.evaluate((storeKey) => {
+      const stored = localStorage.getItem(storeKey);
+      return stored ? (JSON.parse(stored).state.history.at(-1)?.id ?? null) : null;
+    }, NAME_STORE_KEY);
   }
 
   async getSelectedName(): Promise<string | null> {
-    const toast = this.page.locator('.toast-container').first();
-    await toast.waitFor({ timeout: 10000 });
-    const text = await toast.textContent();
-    return text;
+    await this.toast.waitFor({ timeout: 10000 });
+    return await this.toast.textContent();
   }
 
   async verifyNamesDisplayed(count: number) {
     await expect(this.nameLabels).toHaveCount(count);
-  }
-
-  async isSpinning(): Promise<boolean> {
-    return await this.centerButton.isDisabled();
   }
 }

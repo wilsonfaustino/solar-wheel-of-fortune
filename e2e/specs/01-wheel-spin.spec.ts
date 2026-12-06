@@ -19,32 +19,21 @@ test.describe('Wheel Spin Animation', () => {
     await wheelPage.spinViaKeyboard();
 
     // Verify toast appears
-    const toast = wheelPage.page.locator('.toast-container').first();
-    await expect(toast).toBeVisible();
+    await expect(wheelPage.toast).toBeVisible();
   });
 
-  test('should disable button during spin', async ({ wheelPage }) => {
-    // Start spin without awaiting completion
-    void wheelPage.centerButton.click();
+  test.describe('with the spin animation', () => {
+    test.use({ contextOptions: { reducedMotion: 'no-preference' } });
 
-    // Immediately check if button is disabled
-    await expect(wheelPage.centerButton).toBeDisabled();
+    test('should disable button during spin and select a name at the end', async ({
+      wheelPage,
+    }) => {
+      // Start spin without awaiting completion
+      void wheelPage.centerButton.click();
 
-    // Wait for spin to complete
-    await wheelPage.waitForSpinComplete();
-
-    // Button should be enabled again
-    await expect(wheelPage.centerButton).toBeEnabled();
-  });
-
-  test('should show toast notification after spin', async ({ wheelPage }) => {
-    await wheelPage.spin();
-
-    // Verify toast is visible
-    const toast = wheelPage.page.locator('.toast-container').first();
-    await expect(toast).toBeVisible();
-
-    // Verify toast contains "selected" text
-    await expect(toast).toContainText(/selected/i);
+      await expect(wheelPage.centerButton).toBeDisabled();
+      await expect(wheelPage.centerButton).toBeEnabled({ timeout: 10000 });
+      await expect(wheelPage.toast).toContainText(/selected/i);
+    });
   });
 });

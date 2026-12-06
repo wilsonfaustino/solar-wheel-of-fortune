@@ -22,13 +22,18 @@ export interface RadialWheelRef {
 export const RadialWheel = forwardRef<RadialWheelRef, RadialWheelProps>(
   function RadialWheelComponent({ names, onSelect }, ref) {
     const [rotation, setRotation] = useState(0);
-    const [isSpinning, setIsSpinning] = useState(false);
     const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
-    const [pendingSelectionIndex, setPendingSelectionIndex] = useState<number | null>(null);
+    // The wheel draws the names it started with, so an exclusion mid-spin cannot shift the pick
+    const [activeSpin, setActiveSpin] = useState<{
+      wheelNames: Name[];
+      pickedIndex: number;
+    } | null>(null);
     const recordSelection = useNameStore((state) => state.recordSelection);
     const shouldReduceMotion = useReducedMotion();
     const { playSpinSound } = useSpinSound();
 
+    const isSpinning = activeSpin !== null;
+    const wheelNames = activeSpin?.wheelNames ?? names;
     const hasSelectableNames = names.some((name) => !isUnavailableToday(name));
 
     const handleSpin = useCallback(() => {
@@ -39,7 +44,6 @@ export const RadialWheel = forwardRef<RadialWheelRef, RadialWheelProps>(
       if (isSpinning || selectableIndices.length === 0) return;
 
       playSpinSound();
-      setIsSpinning(true);
       setSelectedIndex(null);
 
       const { targetRotation, finalIndex } = calculateTargetRotation(
@@ -48,7 +52,7 @@ export const RadialWheel = forwardRef<RadialWheelRef, RadialWheelProps>(
         selectableIndices
       );
 
-      setPendingSelectionIndex(finalIndex);
+      setActiveSpin({ wheelNames: names, pickedIndex: finalIndex });
       setRotation(targetRotation);
     }, [isSpinning, names, rotation, playSpinSound]);
 
@@ -78,16 +82,16 @@ export const RadialWheel = forwardRef<RadialWheelRef, RadialWheelProps>(
                 }
           }
           onAnimationComplete={() => {
-            if (pendingSelectionIndex !== null) {
-              const selectedName = names[pendingSelectionIndex];
-              setIsSpinning(false);
-              setPendingSelectionIndex(null);
-              // Marked unavailable from the sidebar while the wheel was spinning
-              if (isUnavailableToday(selectedName)) return;
-              setSelectedIndex(pendingSelectionIndex);
-              onSelect(selectedName);
-              recordSelection(selectedName.value, selectedName.id, 'wheel');
-            }
+            if (!activeSpin) return;
+            const pickedId = activeSpin.wheelNames[activeSpin.pickedIndex].id;
+            setActiveSpin(null);
+            // Excluded, deleted, or marked unavailable from the sidebar while the wheel was spinning
+            const selectedIndexNow = names.findIndex((name) => name.id === pickedId);
+            const selectedName = names[selectedIndexNow];
+            if (!selectedName || isUnavailableToday(selectedName)) return;
+            setSelectedIndex(selectedIndexNow);
+            onSelect(selectedName);
+            recordSelection(selectedName.value, selectedName.id, 'wheel');
           }}
         >
           <svg
@@ -104,14 +108,14 @@ export const RadialWheel = forwardRef<RadialWheelRef, RadialWheelProps>(
               strokeWidth="0.5"
             />
             <g id="names-container">
-              {names.map((name, index) => {
+              {wheelNames.map((name, index) => {
                 const isUnavailable = isUnavailableToday(name);
                 return (
                   <NameLabel
                     key={name.id}
                     name={name.value}
                     index={index}
-                    totalNames={names.length}
+                    totalNames={wheelNames.length}
                     isSelected={selectedIndex === index && !isUnavailable}
                     isUnavailable={isUnavailable}
                   />

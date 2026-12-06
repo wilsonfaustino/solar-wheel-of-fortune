@@ -1,27 +1,6 @@
+import { DEFAULT_NAMES } from '../../src/constants/defaults';
 import { expect, test } from '../fixtures/localStorage.fixture';
-
-const DEFAULT_NAMES = [
-  'ALEX',
-  'JORDAN',
-  'CASEY',
-  'MORGAN',
-  'RILEY',
-  'AVERY',
-  'TAYLOR',
-  'SKYLAR',
-  'QUINN',
-  'SAGE',
-  'ROWAN',
-  'DAKOTA',
-];
-
-function localISODay(offsetDays: number): string {
-  const date = new Date();
-  date.setDate(date.getDate() + offsetDays);
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${date.getFullYear()}-${month}-${day}`;
-}
+import { isoDayOffset } from '../utils/dates';
 
 test.describe('Unavailability', () => {
   test('keeps unavailable names greyed on the wheel and only selects available ones', async ({
@@ -51,35 +30,35 @@ test.describe('Unavailability', () => {
 
   test('greys a name during a date range and restores it when marked available', async ({
     sidebarPage,
-    page,
+    wheelPage,
   }) => {
-    await sidebarPage.setUnavailability('ALEX', localISODay(-1), localISODay(2));
+    await sidebarPage.setUnavailability('ALEX', isoDayOffset(-1), isoDayOffset(2));
 
-    const alexOnWheel = page.locator('g[data-index] text', { hasText: 'ALEX' });
+    const alexOnWheel = wheelPage.labelTexts.filter({ hasText: 'ALEX' });
     await expect(alexOnWheel).toHaveAttribute('data-unavailable', 'true');
-    await expect(sidebarPage.nameItems.filter({ hasText: 'ALEX' })).toContainText('BACK');
+    await expect(sidebarPage.row('ALEX')).toContainText('BACK');
 
     await sidebarPage.markAvailable('ALEX');
 
     await expect(alexOnWheel).not.toHaveAttribute('data-unavailable');
   });
 
-  test('keeps a name available before its range starts', async ({ sidebarPage, page }) => {
-    await sidebarPage.setUnavailability('ALEX', localISODay(3), localISODay(5));
+  test('keeps a name available before its range starts', async ({ sidebarPage, wheelPage }) => {
+    await sidebarPage.setUnavailability('ALEX', isoDayOffset(3), isoDayOffset(5));
 
-    await expect(page.locator('g[data-index] text', { hasText: 'ALEX' })).not.toHaveAttribute(
+    await expect(wheelPage.labelTexts.filter({ hasText: 'ALEX' })).not.toHaveAttribute(
       'data-unavailable'
     );
-    await expect(sidebarPage.nameItems.filter({ hasText: 'ALEX' })).not.toContainText('BACK');
+    await expect(sidebarPage.row('ALEX')).not.toContainText('BACK');
   });
 
   test('shows the picked icon and total day count and keeps them after reload', async ({
     sidebarPage,
     page,
   }) => {
-    await sidebarPage.setUnavailability('ALEX', localISODay(0), localISODay(4), 'VACATION');
+    await sidebarPage.setUnavailability('ALEX', isoDayOffset(0), isoDayOffset(4), 'VACATION');
 
-    const alexRow = sidebarPage.nameItems.filter({ hasText: 'ALEX' });
+    const alexRow = sidebarPage.row('ALEX');
     await expect(sidebarPage.rowIcon('ALEX', 'VACATION')).toBeVisible();
     await expect(alexRow).toContainText('5 DAYS');
 
@@ -93,11 +72,11 @@ test.describe('Unavailability', () => {
     await sidebarPage.markUnavailableToday('ALEX', 'SICK');
 
     await expect(sidebarPage.rowIcon('ALEX', 'SICK')).toBeVisible();
-    await expect(sidebarPage.nameItems.filter({ hasText: 'ALEX' })).not.toContainText('DAYS');
+    await expect(sidebarPage.row('ALEX')).not.toContainText('DAYS');
   });
 
   test('shows the icon text as a tooltip on hover', async ({ sidebarPage, page }) => {
-    await sidebarPage.setUnavailability('ALEX', localISODay(0), localISODay(2), 'VACATION');
+    await sidebarPage.setUnavailability('ALEX', isoDayOffset(0), isoDayOffset(2), 'VACATION');
 
     await sidebarPage.rowIcon('ALEX', 'VACATION').hover();
 
