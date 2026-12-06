@@ -25,12 +25,15 @@ test.describe('Wheel Spin Animation', () => {
   test.describe('with the spin animation', () => {
     test.use({ contextOptions: { reducedMotion: 'no-preference' } });
 
-    test('should disable button during spin', async ({ wheelPage }) => {
+    test('should disable button during spin and select a name at the end', async ({
+      wheelPage,
+    }) => {
       // Start spin without awaiting completion
       void wheelPage.centerButton.click();
 
       await expect(wheelPage.centerButton).toBeDisabled();
       await expect(wheelPage.centerButton).toBeEnabled({ timeout: 10000 });
+      await expect(wheelPage.toast).toContainText(/selected/i);
     });
   });
 });
