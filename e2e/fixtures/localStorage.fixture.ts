@@ -8,8 +8,11 @@ import {
   ThemePage,
   WheelPage,
 } from '../pages';
+import { buildSeededHistory, NAME_STORE_KEY } from '../utils/storage';
 
 type AppFixtures = {
+  /** Selection records written to localStorage before the app loads; set with test.use. */
+  seededHistory: number;
   openApp: void;
   cyclesPage: CyclesPage;
   wheelPage: WheelPage;
@@ -27,9 +30,20 @@ function pageObject<PageObject>(PageObjectClass: new (page: Page) => PageObject)
 }
 
 export const test = base.extend<AppFixtures>({
+  seededHistory: [0, { option: true }],
   // Every test gets a fresh browser context, so localStorage starts empty without a manual clear
   openApp: [
-    async ({ page }, use) => {
+    async ({ page, seededHistory }, use) => {
+      if (seededHistory > 0) {
+        // Init scripts run on every load, so only write while the store is still empty
+        await page.addInitScript(
+          ({ storeKey, history }) => {
+            if (localStorage.getItem(storeKey)) return;
+            localStorage.setItem(storeKey, JSON.stringify({ state: { history }, version: 0 }));
+          },
+          { storeKey: NAME_STORE_KEY, history: buildSeededHistory(seededHistory) }
+        );
+      }
       await page.goto('/');
       await use();
     },

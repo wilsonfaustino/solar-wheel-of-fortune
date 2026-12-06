@@ -15,57 +15,33 @@ test.describe('Selection History', () => {
     expect(count).toBe(3);
   });
 
-  test('should delete individual history item', async ({ wheelPage, historyPage }) => {
-    await wheelPage.spin();
-    await wheelPage.spin();
+  test.describe('with seeded history', () => {
+    test.use({ seededHistory: 3 });
 
-    await historyPage.switchToHistoryTab();
+    test('should delete individual history item', async ({ historyPage }) => {
+      await historyPage.switchToHistoryTab();
+      await historyPage.waitForHistoryItems(3);
 
-    // Wait for history items to render (Playwright auto-retries)
-    await historyPage.waitForHistoryItems(2);
+      await historyPage.deleteHistoryItem(0);
 
-    const initialCount = await historyPage.getHistoryCount();
-    expect(initialCount).toBe(2);
+      await historyPage.waitForHistoryItems(2);
+    });
 
-    await historyPage.deleteHistoryItem(0);
+    test('should clear all history with confirmation', async ({ historyPage }) => {
+      await historyPage.switchToHistoryTab();
+      await historyPage.waitForHistoryItems(3);
 
-    // Wait for count to change (Playwright auto-retries)
-    await historyPage.waitForHistoryItems(1);
+      await historyPage.clearAllHistory();
 
-    const finalCount = await historyPage.getHistoryCount();
-    expect(finalCount).toBe(1);
-  });
+      await historyPage.waitForHistoryItems(0);
+      await expect(historyPage.noHistoryMessage).toBeVisible();
+    });
 
-  test('should clear all history with confirmation', async ({ wheelPage, historyPage }) => {
-    await wheelPage.spin();
-    await wheelPage.spin();
-    await wheelPage.spin();
-
-    await historyPage.switchToHistoryTab();
-
-    // Wait for history items to render (Playwright auto-retries)
-    await historyPage.waitForHistoryItems(3);
-
-    const initialCount = await historyPage.getHistoryCount();
-    expect(initialCount).toBe(3);
-
-    await historyPage.clearAllHistory();
-
-    // Wait for all items to be removed (Playwright auto-retries)
-    await historyPage.waitForHistoryItems(0);
-
-    const noHistoryVisible = await historyPage.isNoHistoryMessageVisible();
-    expect(noHistoryVisible).toBe(true);
-  });
-
-  test('should update stats correctly', async ({ wheelPage, historyPage }) => {
-    await wheelPage.spin();
-    await wheelPage.spin();
-    await wheelPage.spin();
-
-    await historyPage.switchToHistoryTab();
-    const statsText = await historyPage.getStatsText();
-    expect(statsText).toContain('3 total');
-    expect(statsText).toContain('unique');
+    test('should update stats correctly', async ({ historyPage }) => {
+      await historyPage.switchToHistoryTab();
+      const statsText = await historyPage.getStatsText();
+      expect(statsText).toContain('3 total');
+      expect(statsText).toContain('unique');
+    });
   });
 });

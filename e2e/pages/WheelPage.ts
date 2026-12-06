@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import { NAME_STORE_KEY } from '../utils/storage';
 import { BasePage } from './BasePage';
 
 export class WheelPage extends BasePage {
@@ -31,10 +32,10 @@ export class WheelPage extends BasePage {
   }
 
   private async storedHistoryCount(): Promise<number> {
-    return await this.page.evaluate(() => {
-      const stored = localStorage.getItem('radial-randomizer-v1-state');
+    return await this.page.evaluate((storeKey) => {
+      const stored = localStorage.getItem(storeKey);
       return stored ? JSON.parse(stored).state.history.length : 0;
-    });
+    }, NAME_STORE_KEY);
   }
 
   async getSelectedName(): Promise<string | null> {

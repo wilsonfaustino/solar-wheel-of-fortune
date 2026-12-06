@@ -1,11 +1,9 @@
 import { expect, test } from '../fixtures/localStorage.fixture';
 
 test.describe('Export Functionality', () => {
-  test('should export history as CSV', async ({ page, wheelPage, historyPage }) => {
-    await wheelPage.spin();
-    await wheelPage.spin();
-    await wheelPage.spin();
+  test.use({ seededHistory: 3 });
 
+  test('should export history as CSV', async ({ page, historyPage }) => {
     await historyPage.switchToHistoryTab();
     await historyPage.openExportModal();
 
@@ -19,10 +17,7 @@ test.describe('Export Functionality', () => {
     expect(filename).toMatch(/selections_.*\.csv/);
   });
 
-  test('should export history as JSON', async ({ page, wheelPage, historyPage }) => {
-    await wheelPage.spin();
-    await wheelPage.spin();
-
+  test('should export history as JSON', async ({ page, historyPage }) => {
     await historyPage.switchToHistoryTab();
     await historyPage.openExportModal();
 
@@ -40,9 +35,7 @@ test.describe('Export Functionality', () => {
     expect(filename).toMatch(/selections_.*\.json/);
   });
 
-  test('should use custom filename', async ({ page, wheelPage, historyPage }) => {
-    await wheelPage.spin();
-
+  test('should use custom filename', async ({ page, historyPage }) => {
     await historyPage.switchToHistoryTab();
     await historyPage.openExportModal();
 
