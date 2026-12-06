@@ -13,7 +13,7 @@ import { buildSeededHistory, NAME_STORE_KEY } from '../utils/storage';
 type AppFixtures = {
   /** Selection records written to localStorage before the app loads; set with test.use. */
   seededHistory: number;
-  openApp: void;
+  openApp: undefined;
   cyclesPage: CyclesPage;
   wheelPage: WheelPage;
   sidebarPage: SidebarPage;
@@ -45,7 +45,7 @@ export const test = base.extend<AppFixtures>({
         );
       }
       await page.goto('/');
-      await use();
+      await use(undefined);
     },
     { auto: true },
   ],
