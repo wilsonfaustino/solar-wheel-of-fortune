@@ -5,8 +5,8 @@ test.describe('Keyboard Shortcuts', () => {
     // Focus on Add Name input
     await sidebarPage.addNameInput.focus();
 
-    // Type a name with spaces
-    await sidebarPage.addNameInput.fill('John Doe');
+    // Type key by key so the Space keydown reaches the shortcut handler
+    await sidebarPage.addNameInput.pressSequentially('John Doe');
 
     // Wait a bit to ensure no spin triggered
     await page.waitForTimeout(1000);
