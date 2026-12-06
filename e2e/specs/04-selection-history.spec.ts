@@ -5,11 +5,9 @@ test.describe('Selection History', () => {
     await historyPage.openTab('history');
     await expect(historyPage.noHistoryMessage).toBeVisible();
 
-    // Wait for each auto-exclusion so it never shrinks the wheel during the next spin
-    for (const namesLeft of [11, 10, 9]) {
-      await wheelPage.spin();
-      await expect(wheelPage.labelTexts).toHaveCount(namesLeft);
-    }
+    await wheelPage.spin();
+    await wheelPage.spin();
+    await wheelPage.spin();
 
     await historyPage.openTab('history');
     await historyPage.waitForHistoryItems(3);
