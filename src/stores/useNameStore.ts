@@ -84,7 +84,6 @@ interface NameActions {
   addName: (value: string) => void;
   deleteName: (nameId: string) => void;
   updateName: (nameId: string, updates: Partial<Name>) => void;
-  markSelected: (nameId: string) => void;
   setActiveList: (listId: string) => void;
   createList: (title: string) => void;
   importList: (shared: ParsedSharedList) => void;
@@ -101,8 +100,7 @@ interface NameActions {
   clearSelections: () => void;
   resetList: () => void;
   bulkAddNames: (names: string[]) => void;
-  recordSelection: (nameValue: string, nameId: string, selectionMethod: SelectionMethod) => void;
-  volunteerName: (nameId: string) => void;
+  selectName: (nameId: string, selectionMethod: SelectionMethod) => void;
   clearHistory: () => void;
   deleteHistoryItem: (id: string) => void;
   setTheme: (theme: Theme) => void;
@@ -126,7 +124,7 @@ export const useNameStore = create<NameStore>()(
 
       addCycle: (cycle: Omit<Cycle, 'id'>) => {
         set((draft) => {
-          const activeList = draft.lists.find((list) => list.id === draft.activeListId);
+          const activeList = selectActiveList(draft);
           if (!activeList) return;
           activeList.cycles = activeList.cycles ?? [];
           activeList.cycles.push({ ...cycle, id: generateId() });
@@ -137,7 +135,7 @@ export const useNameStore = create<NameStore>()(
 
       updateCycle: (cycleId: string, updates: Partial<Omit<Cycle, 'id'>>) => {
         set((draft) => {
-          const activeList = draft.lists.find((list) => list.id === draft.activeListId);
+          const activeList = selectActiveList(draft);
           const cycle = activeList?.cycles?.find((c) => c.id === cycleId);
           if (!activeList || !cycle) return;
           Object.assign(cycle, updates);
@@ -148,7 +146,7 @@ export const useNameStore = create<NameStore>()(
 
       deleteCycle: (cycleId: string) => {
         set((draft) => {
-          const activeList = draft.lists.find((list) => list.id === draft.activeListId);
+          const activeList = selectActiveList(draft);
           if (!activeList?.cycles) return;
           activeList.cycles = activeList.cycles.filter((c) => c.id !== cycleId);
           activeList.updatedAt = new Date();
@@ -157,7 +155,7 @@ export const useNameStore = create<NameStore>()(
 
       addEvent: (event: Omit<SpecialEvent, 'id'>) => {
         set((draft) => {
-          const activeList = draft.lists.find((list) => list.id === draft.activeListId);
+          const activeList = selectActiveList(draft);
           if (!activeList) return;
           activeList.events = activeList.events ?? [];
           activeList.events.push({ ...event, id: generateId() });
@@ -168,7 +166,7 @@ export const useNameStore = create<NameStore>()(
 
       updateEvent: (eventId: string, updates: Partial<Omit<SpecialEvent, 'id'>>) => {
         set((draft) => {
-          const activeList = draft.lists.find((list) => list.id === draft.activeListId);
+          const activeList = selectActiveList(draft);
           const event = activeList?.events?.find((e) => e.id === eventId);
           if (!activeList || !event) return;
           Object.assign(event, updates);
@@ -179,7 +177,7 @@ export const useNameStore = create<NameStore>()(
 
       deleteEvent: (eventId: string) => {
         set((draft) => {
-          const activeList = draft.lists.find((list) => list.id === draft.activeListId);
+          const activeList = selectActiveList(draft);
           if (!activeList?.events) return;
           activeList.events = activeList.events.filter((e) => e.id !== eventId);
           activeList.updatedAt = new Date();
@@ -191,7 +189,7 @@ export const useNameStore = create<NameStore>()(
         if (!trimmedValue) return;
 
         set((draft) => {
-          const activeList = draft.lists.find((list) => list.id === draft.activeListId);
+          const activeList = selectActiveList(draft);
           if (activeList) {
             activeList.names.push(createName(trimmedValue));
             activeList.updatedAt = new Date();
@@ -201,7 +199,7 @@ export const useNameStore = create<NameStore>()(
 
       deleteName: (nameId: string) => {
         set((draft) => {
-          const activeList = draft.lists.find((list) => list.id === draft.activeListId);
+          const activeList = selectActiveList(draft);
           if (activeList) {
             activeList.names = activeList.names.filter((name) => name.id !== nameId);
             activeList.updatedAt = new Date();
@@ -211,25 +209,11 @@ export const useNameStore = create<NameStore>()(
 
       updateName: (nameId: string, updates: Partial<Name>) => {
         set((draft) => {
-          const activeList = draft.lists.find((list) => list.id === draft.activeListId);
+          const activeList = selectActiveList(draft);
           if (activeList) {
             const name = activeList.names.find((n) => n.id === nameId);
             if (name) {
               Object.assign(name, updates);
-              activeList.updatedAt = new Date();
-            }
-          }
-        });
-      },
-
-      markSelected: (nameId: string) => {
-        set((draft) => {
-          const activeList = draft.lists.find((list) => list.id === draft.activeListId);
-          if (activeList) {
-            const name = activeList.names.find((n) => n.id === nameId);
-            if (name) {
-              name.lastSelectedAt = new Date();
-              name.selectionCount += 1;
               activeList.updatedAt = new Date();
             }
           }
@@ -369,7 +353,7 @@ export const useNameStore = create<NameStore>()(
 
       toggleNameExclusion: (nameId: string) => {
         set((draft) => {
-          const activeList = draft.lists.find((list) => list.id === draft.activeListId);
+          const activeList = selectActiveList(draft);
           if (activeList) {
             const name = activeList.names.find((n) => n.id === nameId);
             if (name) {
@@ -387,7 +371,7 @@ export const useNameStore = create<NameStore>()(
         icon?: UnavailabilityIconId
       ) => {
         set((draft) => {
-          const activeList = draft.lists.find((list) => list.id === draft.activeListId);
+          const activeList = selectActiveList(draft);
           const name = activeList?.names.find((n) => n.id === nameId);
           if (!activeList || !name) return;
 
@@ -400,7 +384,7 @@ export const useNameStore = create<NameStore>()(
 
       clearUnavailability: (nameId: string) => {
         set((draft) => {
-          const activeList = draft.lists.find((list) => list.id === draft.activeListId);
+          const activeList = selectActiveList(draft);
           const name = activeList?.names.find((n) => n.id === nameId);
           if (!activeList || !name) return;
 
@@ -413,7 +397,7 @@ export const useNameStore = create<NameStore>()(
 
       clearSelections: () => {
         set((draft) => {
-          const activeList = draft.lists.find((list) => list.id === draft.activeListId);
+          const activeList = selectActiveList(draft);
           if (activeList) {
             activeList.names.forEach((name) => {
               name.lastSelectedAt = null;
@@ -426,7 +410,7 @@ export const useNameStore = create<NameStore>()(
 
       resetList: () => {
         set((draft) => {
-          const activeList = draft.lists.find((list) => list.id === draft.activeListId);
+          const activeList = selectActiveList(draft);
           if (activeList) {
             activeList.names.forEach((name) => {
               name.lastSelectedAt = null;
@@ -443,7 +427,7 @@ export const useNameStore = create<NameStore>()(
 
       bulkAddNames: (names: string[]) => {
         set((draft) => {
-          const activeList = draft.lists.find((list) => list.id === draft.activeListId);
+          const activeList = selectActiveList(draft);
           if (activeList) {
             const validNames = filterValidNames(names.map((name) => name.toUpperCase()));
 
@@ -455,45 +439,27 @@ export const useNameStore = create<NameStore>()(
         });
       },
 
-      recordSelection: (nameValue: string, nameId: string, selectionMethod: SelectionMethod) => {
+      selectName: (nameId: string, selectionMethod: SelectionMethod) => {
         set((draft) => {
-          const record: SelectionRecord = {
-            id: generateId(),
-            nameId,
-            nameValue,
-            listId: draft.activeListId || '',
-            timestamp: new Date(),
-            sessionId: '',
-            spinDuration: 0,
-            selectionMethod,
-          };
-          draft.history.push(record);
-          draft.history = trimHistoryPerList(draft.history);
-        });
-      },
-
-      volunteerName: (nameId: string) => {
-        set((draft) => {
-          const activeList = draft.lists.find((list) => list.id === draft.activeListId);
-          if (!activeList) return;
-
-          const name = activeList.names.find((n) => n.id === nameId);
-          if (!name || name.isExcluded || isUnavailableToday(name)) return;
+          const activeList = selectActiveList(draft);
+          const name = activeList?.names.find((n) => n.id === nameId);
+          if (!activeList || !name || name.isExcluded || isUnavailableToday(name)) return;
 
           name.selectionCount += 1;
           name.lastSelectedAt = new Date();
-          name.isExcluded = true;
+          // A volunteer leaves the draw at once; a wheel pick leaves it later, through the auto-exclude setting
+          if (selectionMethod === 'volunteer') name.isExcluded = true;
           activeList.updatedAt = new Date();
 
           const record: SelectionRecord = {
             id: generateId(),
             nameId,
             nameValue: name.value,
-            listId: draft.activeListId || '',
+            listId: activeList.id,
             timestamp: new Date(),
             sessionId: '',
             spinDuration: 0,
-            selectionMethod: 'volunteer',
+            selectionMethod,
           };
           draft.history.push(record);
           draft.history = trimHistoryPerList(draft.history);
@@ -537,16 +503,3 @@ export const selectActiveList = (state: ActiveListSlice): NameList | undefined =
 
 export const selectActiveNames = (state: ActiveListSlice): Name[] =>
   selectActiveList(state)?.names.filter((name) => !name.isExcluded) ?? [];
-
-export const selectHistoryStats = (
-  state: NameStore
-): { total: number; unique: number; lastSelection: Date | null } => {
-  const total = state.history.length;
-  const uniqueNames = new Set(state.history.map((r) => r.nameId)).size;
-  const lastSelection = state.history.at(-1)?.timestamp ?? null;
-  return {
-    total,
-    unique: uniqueNames,
-    lastSelection,
-  };
-};

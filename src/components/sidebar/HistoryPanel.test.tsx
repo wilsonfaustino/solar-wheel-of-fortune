@@ -2,12 +2,36 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useNameStore } from '../../stores/useNameStore';
+import type { Name } from '../../types/name';
 import { HistoryPanel } from './HistoryPanel';
+
+const seededNames: Name[] = ['ALICE', 'BOB'].map((value, index) => ({
+  id: `name-${index + 1}`,
+  value,
+  weight: 1,
+  createdAt: new Date(),
+  lastSelectedAt: null,
+  selectionCount: 0,
+  isExcluded: false,
+  categoryId: null,
+}));
 
 describe('HistoryPanel', () => {
   beforeEach(() => {
     localStorage.clear();
-    useNameStore.getState().clearHistory();
+    useNameStore.setState({
+      lists: [
+        {
+          id: 'list-1',
+          title: 'Test List',
+          names: seededNames,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+      ],
+      activeListId: 'list-1',
+      history: [],
+    });
   });
 
   afterEach(() => {
@@ -22,8 +46,8 @@ describe('HistoryPanel', () => {
 
   it('should display history records', () => {
     const store = useNameStore.getState();
-    store.recordSelection('ALICE', 'name-1', 'wheel');
-    store.recordSelection('BOB', 'name-2', 'wheel');
+    store.selectName('name-1', 'wheel');
+    store.selectName('name-2', 'wheel');
 
     render(<HistoryPanel />);
 
@@ -33,8 +57,8 @@ describe('HistoryPanel', () => {
 
   it('should display total and unique count', () => {
     const store = useNameStore.getState();
-    store.recordSelection('ALICE', 'name-1', 'wheel');
-    store.recordSelection('BOB', 'name-2', 'wheel');
+    store.selectName('name-1', 'wheel');
+    store.selectName('name-2', 'wheel');
 
     render(<HistoryPanel />);
 
@@ -43,8 +67,8 @@ describe('HistoryPanel', () => {
 
   it('should display history in reverse order (newest first)', () => {
     const store = useNameStore.getState();
-    store.recordSelection('ALICE', 'name-1', 'wheel');
-    store.recordSelection('BOB', 'name-2', 'wheel');
+    store.selectName('name-1', 'wheel');
+    store.selectName('name-2', 'wheel');
 
     render(<HistoryPanel />);
 
@@ -54,8 +78,8 @@ describe('HistoryPanel', () => {
 
   it('should delete a history item when delete button clicked', async () => {
     const store = useNameStore.getState();
-    store.recordSelection('ALICE', 'name-1', 'wheel');
-    store.recordSelection('BOB', 'name-2', 'wheel');
+    store.selectName('name-1', 'wheel');
+    store.selectName('name-2', 'wheel');
 
     const { rerender } = render(<HistoryPanel />);
 
@@ -72,8 +96,8 @@ describe('HistoryPanel', () => {
 
   it('should show confirmation dialog when clear button clicked', async () => {
     const store = useNameStore.getState();
-    store.recordSelection('ALICE', 'name-1', 'wheel');
-    store.recordSelection('BOB', 'name-2', 'wheel');
+    store.selectName('name-1', 'wheel');
+    store.selectName('name-2', 'wheel');
 
     render(<HistoryPanel />);
 
@@ -90,8 +114,8 @@ describe('HistoryPanel', () => {
 
   it('should clear all history when confirmation is accepted', async () => {
     const store = useNameStore.getState();
-    store.recordSelection('ALICE', 'name-1', 'wheel');
-    store.recordSelection('BOB', 'name-2', 'wheel');
+    store.selectName('name-1', 'wheel');
+    store.selectName('name-2', 'wheel');
 
     render(<HistoryPanel />);
 
@@ -108,8 +132,8 @@ describe('HistoryPanel', () => {
 
   it('should not clear history if user cancels confirmation', async () => {
     const store = useNameStore.getState();
-    store.recordSelection('ALICE', 'name-1', 'wheel');
-    store.recordSelection('BOB', 'name-2', 'wheel');
+    store.selectName('name-1', 'wheel');
+    store.selectName('name-2', 'wheel');
 
     render(<HistoryPanel />);
 

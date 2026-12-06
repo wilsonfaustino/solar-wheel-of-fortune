@@ -46,7 +46,7 @@ function NameManagementSidebarComponent({
   const clearSelections = useNameStore((state) => state.clearSelections);
   const resetList = useNameStore((state) => state.resetList);
   const bulkAddNames = useNameStore((state) => state.bulkAddNames);
-  const volunteerName = useNameStore((state) => state.volunteerName);
+  const selectName = useNameStore((state) => state.selectName);
   const setUnavailability = useNameStore((state) => state.setUnavailability);
   const clearUnavailability = useNameStore((state) => state.clearUnavailability);
 
@@ -68,6 +68,13 @@ function NameManagementSidebarComponent({
       updateName(nameId, { value: newValue.toUpperCase() });
     },
     [updateName]
+  );
+
+  const handleVolunteer = useCallback(
+    (nameId: string) => {
+      selectName(nameId, 'volunteer');
+    },
+    [selectName]
   );
 
   return (
@@ -132,7 +139,7 @@ function NameManagementSidebarComponent({
             onEdit={handleEditName}
             onDelete={deleteName}
             onToggleExclude={toggleNameExclusion}
-            onVolunteer={volunteerName}
+            onVolunteer={handleVolunteer}
             onSetUnavailability={setUnavailability}
             onClearUnavailability={clearUnavailability}
           />

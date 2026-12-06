@@ -2,7 +2,6 @@ import { m, useReducedMotion } from 'motion/react';
 import { forwardRef, useCallback, useImperativeHandle, useState } from 'react';
 import { ANIMATION_CONFIG, WHEEL_CONFIG } from '../../constants/defaults';
 import { useSpinSound } from '../../hooks';
-import { useNameStore } from '../../stores/useNameStore';
 import type { Name } from '../../types/name';
 import { isUnavailableToday } from '../../utils/name';
 import { CenterButton } from './CenterButton';
@@ -28,7 +27,6 @@ export const RadialWheel = forwardRef<RadialWheelRef, RadialWheelProps>(
       wheelNames: Name[];
       pickedIndex: number;
     } | null>(null);
-    const recordSelection = useNameStore((state) => state.recordSelection);
     const shouldReduceMotion = useReducedMotion();
     const { playSpinSound } = useSpinSound();
 
@@ -91,7 +89,6 @@ export const RadialWheel = forwardRef<RadialWheelRef, RadialWheelProps>(
             if (!selectedName || isUnavailableToday(selectedName)) return;
             setSelectedIndex(selectedIndexNow);
             onSelect(selectedName);
-            recordSelection(selectedName.value, selectedName.id, 'wheel');
           }}
         >
           <svg
