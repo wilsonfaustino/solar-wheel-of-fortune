@@ -51,13 +51,6 @@ export class CyclesPage extends BasePage {
     await this.addCycleButton.click();
   }
 
-  cycleCard(name: string): Locator {
-    return this.page
-      .locator('div')
-      .filter({ hasText: new RegExp(`^${name}`) })
-      .last();
-  }
-
   async editCycle(name: string, updates: { name?: string; start?: string; end?: string }) {
     await this.page.getByRole('button', { name: `Edit ${name}` }).click();
     if (updates.name !== undefined) await this.nameInput.fill(updates.name);

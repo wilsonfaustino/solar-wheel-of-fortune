@@ -10,9 +10,8 @@ test.describe('Auto-Exclude Selected Names', () => {
     await wheelPage.spin();
 
     // Verify toast appears immediately
-    const toast = wheelPage.toast;
-    await expect(toast).toBeVisible();
-    await expect(toast).toContainText(/selected/i);
+    await expect(wheelPage.toast).toBeVisible();
+    await expect(wheelPage.toast).toContainText(/selected/i);
 
     // Auto-exclusion fires 2 seconds after selection
     await expect(wheelPage.labelTexts).toHaveCount(11);
@@ -27,22 +26,6 @@ test.describe('Auto-Exclude Selected Names', () => {
       await wheelPage.spin();
       await expect(wheelPage.labelTexts).toHaveCount(expectedCount);
     }
-  });
-
-  test('should show toast immediately and then exclude after delay', async ({ wheelPage }) => {
-    // Get initial count
-    await expect(wheelPage.labelTexts).toHaveCount(12);
-
-    // Spin wheel
-    await wheelPage.spin();
-
-    // Toast should appear immediately after spin completes
-    const toast = wheelPage.toast;
-    await expect(toast).toBeVisible();
-    await expect(toast).toContainText(/selected/i);
-
-    // Name should be excluded after the 2 second delay
-    await expect(wheelPage.labelTexts).toHaveCount(11);
   });
 
   test('should NOT exclude last remaining name', async ({ wheelPage, sidebarPage, page }) => {

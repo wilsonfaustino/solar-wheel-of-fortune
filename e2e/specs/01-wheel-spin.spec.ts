@@ -19,8 +19,7 @@ test.describe('Wheel Spin Animation', () => {
     await wheelPage.spinViaKeyboard();
 
     // Verify toast appears
-    const toast = wheelPage.toast;
-    await expect(toast).toBeVisible();
+    await expect(wheelPage.toast).toBeVisible();
   });
 
   test.describe('with the spin animation', () => {
@@ -33,16 +32,5 @@ test.describe('Wheel Spin Animation', () => {
       await expect(wheelPage.centerButton).toBeDisabled();
       await expect(wheelPage.centerButton).toBeEnabled({ timeout: 10000 });
     });
-  });
-
-  test('should show toast notification after spin', async ({ wheelPage }) => {
-    await wheelPage.spin();
-
-    // Verify toast is visible
-    const toast = wheelPage.toast;
-    await expect(toast).toBeVisible();
-
-    // Verify toast contains "selected" text
-    await expect(toast).toContainText(/selected/i);
   });
 });

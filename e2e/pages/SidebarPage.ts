@@ -36,21 +36,6 @@ export class SidebarPage extends BasePage {
     await importButton.click();
   }
 
-  async deleteName(name: string) {
-    const item = this.row(name);
-    const deleteButton = item.getByRole('button', { name: /delete/i });
-    await deleteButton.click();
-  }
-
-  async editName(oldName: string, newName: string) {
-    const item = this.row(oldName);
-    const editButton = item.getByRole('button', { name: /edit/i });
-    await editButton.click();
-    const input = item.getByRole('textbox');
-    await input.fill(newName);
-    await input.press('Enter');
-  }
-
   async excludeName(name: string) {
     const item = this.row(name);
     const excludeButton = item.getByRole('button', { name: /exclude/i });
@@ -166,27 +151,5 @@ export class SidebarPage extends BasePage {
     await input.fill(newName);
     await input.press('Enter');
     await this.closeListMenu();
-  }
-
-  // Export modal methods
-  async selectExportFormat(format: 'csv' | 'json') {
-    const radioButton = this.page.getByRole('radio', {
-      name: new RegExp(format, 'i'),
-    });
-    await radioButton.click();
-  }
-
-  async setExportFilename(filename: string) {
-    const filenameInput = this.page.getByPlaceholder(/filename/i);
-    await filenameInput.fill(filename);
-  }
-
-  async clickExportDownload() {
-    const downloadButton = this.page.getByRole('button', { name: /download/i });
-    await downloadButton.click();
-  }
-
-  async closeExportModal() {
-    await this.pressEscape();
   }
 }

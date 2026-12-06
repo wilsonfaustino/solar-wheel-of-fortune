@@ -7,18 +7,6 @@ export class BasePage {
     this.page = page;
   }
 
-  async goto() {
-    await this.page.goto('/');
-  }
-
-  async clearLocalStorage() {
-    await this.page.evaluate(() => localStorage.clear());
-  }
-
-  async waitForToast(text: string) {
-    await this.page.getByRole('status').getByText(text).waitFor();
-  }
-
   async openTab(tab: 'history' | 'settings' | 'cycles') {
     await this.page.getByRole('button', { name: new RegExp(`${tab} tab`, 'i') }).click();
   }

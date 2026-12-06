@@ -4,7 +4,6 @@ import { BasePage } from './BasePage';
 
 export class WheelPage extends BasePage {
   readonly centerButton: Locator;
-  readonly wheelContainer: Locator;
   readonly nameLabels: Locator;
   readonly labelTexts: Locator;
   readonly toast: Locator;
@@ -14,7 +13,6 @@ export class WheelPage extends BasePage {
     this.centerButton = page.getByRole('button', {
       name: /randomize selection/i,
     });
-    this.wheelContainer = page.locator('svg').filter({ hasText: 'Wheel of Fortune' });
     this.nameLabels = page.locator('g[data-index]');
     this.labelTexts = page.locator('g[data-index] text');
     this.toast = page.locator('.toast-container').first();
@@ -49,9 +47,5 @@ export class WheelPage extends BasePage {
 
   async verifyNamesDisplayed(count: number) {
     await expect(this.nameLabels).toHaveCount(count);
-  }
-
-  async isSpinning(): Promise<boolean> {
-    return await this.centerButton.isDisabled();
   }
 }
