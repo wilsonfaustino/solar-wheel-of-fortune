@@ -22,6 +22,7 @@ export const sampleNames: Name[] = namesOnly.map((name, index) => ({
  * Default name list for testing
  */
 export const defaultNameList: NameList = {
+  history: [],
   id: 'default',
   title: 'Default List',
   names: sampleNames,
@@ -76,11 +77,11 @@ export const mockInitialState = {
           id: `test-name-${name.id}`,
         })),
       ].flat(),
+      history: [],
       createdAt: now,
       updatedAt: now,
     },
   ],
   activeListId: 'test-list-1',
-  history: [],
   currentTheme: 'cyan' as const,
 };

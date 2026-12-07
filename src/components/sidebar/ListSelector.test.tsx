@@ -52,6 +52,7 @@ const makeNames = (count: number) =>
 
 const mockLists: NameList[] = [
   {
+    history: [],
     id: 'list-1',
     title: 'Class 1A',
     names: makeNames(2),
@@ -59,6 +60,7 @@ const mockLists: NameList[] = [
     updatedAt: new Date(),
   },
   {
+    history: [],
     id: 'list-2',
     title: 'Class 1B',
     names: [],
@@ -251,6 +253,7 @@ describe('ListSelector', () => {
       const onDeleteList = vi.fn();
       const user = userEvent.setup();
       const listWithOneName: NameList = {
+        history: [],
         id: 'list-2',
         title: 'Class 1B',
         names: makeNames(1),
@@ -273,6 +276,7 @@ describe('ListSelector', () => {
     it('should pluralize the name count in the confirmation copy', async () => {
       const user = userEvent.setup();
       const listWithNames: NameList = {
+        history: [],
         id: 'list-2',
         title: 'Class 1B',
         names: makeNames(3),
@@ -292,6 +296,7 @@ describe('ListSelector', () => {
       const onDeleteList = vi.fn();
       const user = userEvent.setup();
       const listWithManyNames: NameList = {
+        history: [],
         id: 'list-2',
         title: 'Class 1B',
         names: makeNames(6),
@@ -316,6 +321,7 @@ describe('ListSelector', () => {
     it('should close the confirmation dialog when cancelled', async () => {
       const user = userEvent.setup();
       const listWithManyNames: NameList = {
+        history: [],
         id: 'list-2',
         title: 'Class 1B',
         names: makeNames(6),

@@ -1,6 +1,11 @@
 import { mockInitialState } from '@/test/test-data';
 import { isUnavailableToday, toLocalISODay } from '@/utils/name';
-import { selectActiveList, selectActiveNames, useNameStore } from './useNameStore';
+import {
+  selectActiveHistory,
+  selectActiveList,
+  selectActiveNames,
+  useNameStore,
+} from './useNameStore';
 
 describe('useNameStore', () => {
   beforeEach(() => {
@@ -118,8 +123,8 @@ describe('useNameStore', () => {
       state.selectName(pickedName.id, 'wheel');
 
       const updatedState = useNameStore.getState();
-      expect(updatedState.history).toHaveLength(1);
-      expect(updatedState.history[0]).toMatchObject({
+      expect(selectActiveHistory(updatedState)).toHaveLength(1);
+      expect(selectActiveHistory(updatedState)[0]).toMatchObject({
         nameId: pickedName.id,
         nameValue: pickedName.value,
         listId: state.lists[0].id,
@@ -421,8 +426,8 @@ describe('useNameStore', () => {
       state.selectName(nameId, 'wheel');
 
       const updatedState = useNameStore.getState();
-      expect(updatedState.history).toHaveLength(1);
-      const record = updatedState.history[0];
+      expect(selectActiveHistory(updatedState)).toHaveLength(1);
+      const record = selectActiveHistory(updatedState)[0];
       expect(record).toMatchObject({
         nameId,
         nameValue,
@@ -441,9 +446,9 @@ describe('useNameStore', () => {
       state.selectName(name2.id, 'wheel');
 
       const updatedState = useNameStore.getState();
-      expect(updatedState.history).toHaveLength(2);
-      expect(updatedState.history[0].nameId).toBe(name1.id);
-      expect(updatedState.history[1].nameId).toBe(name2.id);
+      expect(selectActiveHistory(updatedState)).toHaveLength(2);
+      expect(selectActiveHistory(updatedState)[0].nameId).toBe(name1.id);
+      expect(selectActiveHistory(updatedState)[1].nameId).toBe(name2.id);
     });
 
     it('should limit history to 100 items (FIFO)', () => {
@@ -457,9 +462,9 @@ describe('useNameStore', () => {
       }
 
       const updatedState = useNameStore.getState();
-      expect(updatedState.history).toHaveLength(100);
+      expect(selectActiveHistory(updatedState)).toHaveLength(100);
       // The first 50 should be removed (FIFO)
-      expect(updatedState.history[0].nameValue).not.toBeUndefined();
+      expect(selectActiveHistory(updatedState)[0].nameValue).not.toBeUndefined();
     });
 
     it('should cap history per list so a busy list keeps other lists records', () => {
@@ -474,9 +479,9 @@ describe('useNameStore', () => {
         useNameStore.getState().selectName(busyName.id, 'wheel');
       }
 
-      const { history } = useNameStore.getState();
-      expect(history.filter((record) => record.listId === firstList.id)).toHaveLength(1);
-      expect(history.filter((record) => record.listId !== firstList.id)).toHaveLength(100);
+      const [firstListAfter, busyList] = useNameStore.getState().lists;
+      expect(firstListAfter.history).toHaveLength(1);
+      expect(busyList.history).toHaveLength(100);
     });
 
     it('should generate unique IDs for each record', () => {
@@ -487,20 +492,22 @@ describe('useNameStore', () => {
       state.selectName(name.id, 'wheel');
 
       const updatedState = useNameStore.getState();
-      expect(updatedState.history[0].id).not.toBe(updatedState.history[1].id);
+      expect(selectActiveHistory(updatedState)[0].id).not.toBe(
+        selectActiveHistory(updatedState)[1].id
+      );
     });
 
-    it('should clear all history', () => {
+    it('should clear the active list history', () => {
       const state = useNameStore.getState();
       const name = state.lists[0].names[0];
 
       state.selectName(name.id, 'wheel');
       state.selectName(name.id, 'wheel');
-      expect(useNameStore.getState().history).toHaveLength(2);
+      expect(selectActiveHistory(useNameStore.getState())).toHaveLength(2);
 
       state.clearHistory();
 
-      expect(useNameStore.getState().history).toHaveLength(0);
+      expect(selectActiveHistory(useNameStore.getState())).toHaveLength(0);
     });
 
     it('should delete a specific history item', () => {
@@ -512,12 +519,12 @@ describe('useNameStore', () => {
       state.selectName(name2.id, 'wheel');
       state.selectName(name1.id, 'wheel');
 
-      const recordIdToDelete = useNameStore.getState().history[1].id;
+      const recordIdToDelete = selectActiveHistory(useNameStore.getState())[1].id;
       state.deleteHistoryItem(recordIdToDelete);
 
       const updatedState = useNameStore.getState();
-      expect(updatedState.history).toHaveLength(2);
-      expect(updatedState.history.some((r) => r.id === recordIdToDelete)).toBe(false);
+      expect(selectActiveHistory(updatedState)).toHaveLength(2);
+      expect(selectActiveHistory(updatedState).some((r) => r.id === recordIdToDelete)).toBe(false);
     });
 
     it('should persist history to localStorage', () => {
@@ -531,7 +538,156 @@ describe('useNameStore', () => {
       const stored = localStorage.getItem('radial-randomizer-v1-state');
       expect(stored).toBeDefined();
       const parsed = JSON.parse(stored!);
-      expect(parsed.state.history).toHaveLength(1);
+      expect(parsed.state.lists[0].history).toHaveLength(1);
+      expect(parsed.state.history).toBeUndefined();
+    });
+  });
+
+  describe('per-list history', () => {
+    function selectInNewList(title: string) {
+      useNameStore.getState().createList(title);
+      useNameStore.getState().addName(`${title} Name`);
+      const list = selectActiveList(useNameStore.getState());
+      useNameStore.getState().selectName(list?.names[0].id ?? '', 'wheel');
+      return list?.id ?? '';
+    }
+
+    it('should keep each list history apart and follow the active list', () => {
+      const firstListId = useNameStore.getState().activeListId ?? '';
+      const firstName = useNameStore.getState().lists[0].names[0];
+      useNameStore.getState().selectName(firstName.id, 'wheel');
+      selectInNewList('Second');
+
+      expect(selectActiveHistory(useNameStore.getState()).map((r) => r.nameValue)).toEqual([
+        'SECOND NAME',
+      ]);
+
+      useNameStore.getState().setActiveList(firstListId);
+      expect(selectActiveHistory(useNameStore.getState()).map((r) => r.nameValue)).toEqual([
+        firstName.value,
+      ]);
+    });
+
+    it('should clear only the active list history', () => {
+      const firstName = useNameStore.getState().lists[0].names[0];
+      useNameStore.getState().selectName(firstName.id, 'wheel');
+      selectInNewList('Second');
+
+      useNameStore.getState().clearHistory();
+
+      const [firstList, secondList] = useNameStore.getState().lists;
+      expect(secondList.history).toHaveLength(0);
+      expect(firstList.history).toHaveLength(1);
+    });
+
+    it('should delete a record only from the active list', () => {
+      const firstName = useNameStore.getState().lists[0].names[0];
+      useNameStore.getState().selectName(firstName.id, 'wheel');
+      const firstRecordId = useNameStore.getState().lists[0].history[0].id;
+      selectInNewList('Second');
+
+      useNameStore.getState().deleteHistoryItem(firstRecordId);
+
+      expect(useNameStore.getState().lists[0].history).toHaveLength(1);
+    });
+
+    it('should drop the history of a deleted list', () => {
+      const secondListId = selectInNewList('Second');
+
+      useNameStore.getState().deleteList(secondListId);
+
+      const allRecords = useNameStore.getState().lists.flatMap((list) => list.history);
+      expect(allRecords.some((record) => record.listId === secondListId)).toBe(false);
+    });
+  });
+
+  describe('persisted state migration from version 0', () => {
+    const STORE_KEY = 'radial-randomizer-v1-state';
+
+    function versionZeroList(id: string) {
+      return {
+        id,
+        title: id,
+        names: [],
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+      };
+    }
+
+    function versionZeroRecord(listId: string, minute: number) {
+      return {
+        id: `${listId}-${minute}`,
+        nameId: 'name',
+        nameValue: 'NAME',
+        listId,
+        timestamp: new Date(Date.UTC(2026, 0, 1, 0, minute)).toISOString(),
+        sessionId: '',
+        spinDuration: 0,
+      };
+    }
+
+    async function rehydrateFrom(state: Record<string, unknown>) {
+      localStorage.setItem(STORE_KEY, JSON.stringify({ state, version: 0 }));
+      await useNameStore.persist.rehydrate();
+      return useNameStore.getState();
+    }
+
+    afterEach(() => {
+      localStorage.clear();
+    });
+
+    it('should move global records into their lists in order and drop orphans', async () => {
+      const state = await rehydrateFrom({
+        lists: [versionZeroList('list-a'), versionZeroList('list-b')],
+        activeListId: 'list-a',
+        history: [
+          versionZeroRecord('list-a', 1),
+          versionZeroRecord('list-b', 2),
+          versionZeroRecord('deleted-list', 3),
+          versionZeroRecord('list-a', 4),
+        ],
+      });
+
+      const [listA, listB] = state.lists;
+      expect(listA.history.map((record) => record.id)).toEqual(['list-a-1', 'list-a-4']);
+      expect(listB.history.map((record) => record.id)).toEqual(['list-b-2']);
+      expect('history' in state).toBe(false);
+    });
+
+    it('should keep only the newest 100 records per list', async () => {
+      const state = await rehydrateFrom({
+        lists: [versionZeroList('list-a')],
+        activeListId: 'list-a',
+        history: Array.from({ length: 150 }, (_, minute) => versionZeroRecord('list-a', minute)),
+      });
+
+      const { history } = state.lists[0];
+      expect(history).toHaveLength(100);
+      expect(history[0].id).toBe('list-a-50');
+      expect(history.at(-1)?.id).toBe('list-a-149');
+    });
+
+    it('should give every list an empty history when none was saved', async () => {
+      const state = await rehydrateFrom({
+        lists: [versionZeroList('list-a')],
+        activeListId: 'list-a',
+      });
+
+      expect(state.lists[0].history).toEqual([]);
+    });
+
+    it('should write the migrated shape back as version 1', async () => {
+      await rehydrateFrom({
+        lists: [versionZeroList('list-a')],
+        activeListId: 'list-a',
+        history: [versionZeroRecord('list-a', 1)],
+      });
+      useNameStore.getState().addName('Trigger Save');
+
+      const saved = JSON.parse(localStorage.getItem(STORE_KEY) ?? '{}');
+      expect(saved.version).toBe(1);
+      expect(saved.state.history).toBeUndefined();
+      expect(saved.state.lists[0].history).toHaveLength(1);
     });
   });
 
@@ -593,17 +749,17 @@ describe('useNameStore', () => {
       state.selectName(nameId, 'volunteer');
 
       const updatedState = useNameStore.getState();
-      expect(updatedState.history).toHaveLength(1);
-      expect(updatedState.history[0].nameId).toBe(nameId);
-      expect(updatedState.history[0].nameValue).toBe(nameValue);
-      expect(updatedState.history[0].selectionMethod).toBe('volunteer');
+      expect(selectActiveHistory(updatedState)).toHaveLength(1);
+      expect(selectActiveHistory(updatedState)[0].nameId).toBe(nameId);
+      expect(selectActiveHistory(updatedState)[0].nameValue).toBe(nameValue);
+      expect(selectActiveHistory(updatedState)[0].selectionMethod).toBe('volunteer');
     });
 
     it('should be a no-op for a missing name', () => {
       useNameStore.getState().selectName('non-existent-id', 'volunteer');
 
       const updatedState = useNameStore.getState();
-      expect(updatedState.history).toHaveLength(0);
+      expect(selectActiveHistory(updatedState)).toHaveLength(0);
     });
 
     it('should be a no-op for an already-excluded name', () => {
@@ -614,7 +770,7 @@ describe('useNameStore', () => {
       state.selectName(nameId, 'volunteer');
 
       const updatedState = useNameStore.getState();
-      expect(updatedState.history).toHaveLength(0);
+      expect(selectActiveHistory(updatedState)).toHaveLength(0);
       expect(updatedState.lists[0].names.find((n) => n.id === nameId)?.selectionCount).toBe(0);
     });
   });
@@ -697,7 +853,7 @@ describe('useNameStore', () => {
 
       state.selectName(nameId, 'volunteer');
 
-      expect(useNameStore.getState().history).toHaveLength(0);
+      expect(selectActiveHistory(useNameStore.getState())).toHaveLength(0);
       expect(getFirstName().selectionCount).toBe(0);
     });
   });

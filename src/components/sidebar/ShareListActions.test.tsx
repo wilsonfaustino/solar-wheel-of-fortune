@@ -11,6 +11,7 @@ vi.mock('../../utils/shareList', async () => {
 });
 
 const list: NameList = {
+  history: [],
   id: 'list-1',
   title: 'Squad A',
   names: [],
@@ -72,7 +73,7 @@ describe('ShareListActions', () => {
       expect(active?.title).toBe('Shared Squad');
       expect(active?.names.map((name) => name.value)).toEqual(['ALICE']);
       expect(active?.names[0].selectionCount).toBe(2);
-      expect(state.history.at(-1)).toMatchObject({ nameValue: 'ALICE', listId: active?.id });
+      expect(active?.history.at(-1)).toMatchObject({ nameValue: 'ALICE', listId: active?.id });
     });
   });
 

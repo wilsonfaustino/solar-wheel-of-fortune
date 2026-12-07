@@ -1,4 +1,4 @@
-import type { NameList, SelectionRecord } from '../types/name';
+import type { NameList } from '../types/name';
 import { exportListToJSON, parseSharedList } from './shareList';
 
 const list: NameList = {
@@ -18,32 +18,21 @@ const list: NameList = {
   ],
   cycles: [{ id: 'c1', name: 'Q1', start: '2026-01-01', end: '2026-03-31', cooldownWeeks: 2 }],
   events: [{ id: 'e1', name: 'Demo', start: '2026-02-10', end: '2026-02-11' }],
+  history: [
+    {
+      id: 'r1',
+      nameId: 'n1',
+      nameValue: 'ALICE',
+      listId: 'list-1',
+      timestamp: new Date('2026-02-01'),
+      sessionId: 's1',
+      spinDuration: 4000,
+      selectionMethod: 'wheel',
+    },
+  ],
   createdAt: new Date('2026-01-01'),
   updatedAt: new Date('2026-01-01'),
 };
-
-const history: SelectionRecord[] = [
-  {
-    id: 'r1',
-    nameId: 'n1',
-    nameValue: 'ALICE',
-    listId: 'list-1',
-    timestamp: new Date('2026-02-01'),
-    sessionId: 's1',
-    spinDuration: 4000,
-    selectionMethod: 'wheel',
-  },
-  {
-    id: 'r2',
-    nameId: 'other',
-    nameValue: 'BOB',
-    listId: 'other-list',
-    timestamp: new Date('2026-02-02'),
-    sessionId: 's1',
-    spinDuration: 4000,
-    selectionMethod: 'wheel',
-  },
-];
 
 let capturedContent = '';
 
@@ -74,8 +63,8 @@ describe('shareList', () => {
     expect(parsed.events[0]).toMatchObject({ name: 'Demo', start: '2026-02-10' });
   });
 
-  it('keeps selection state and history for the exported list only', () => {
-    const parsed = parseSharedList(captureExport({ history }));
+  it('keeps selection state and the list history', () => {
+    const parsed = parseSharedList(captureExport());
 
     expect(parsed.names[0]).toMatchObject({ selectionCount: 3, isExcluded: true });
     expect(parsed.names[0].lastSelectedAt).toEqual(new Date('2026-02-01'));
@@ -83,7 +72,7 @@ describe('shareList', () => {
   });
 
   it('drops selection state and history when not included', () => {
-    const parsed = parseSharedList(captureExport({ history, includeState: false }));
+    const parsed = parseSharedList(captureExport({ includeState: false }));
 
     expect(parsed.names[0]).toMatchObject({
       selectionCount: 0,

@@ -33,6 +33,7 @@ let disposeRoomSync: (() => void) | undefined;
 
 function buildRoomList(id: string, names: string[]): NameList {
   return {
+    history: [],
     id,
     title: `List ${id}`,
     names: names.map((value) => ({
@@ -132,7 +133,7 @@ describe('roomSync', () => {
     const roomId = await shareRoom();
 
     expect(roomId).toBe(ROOM_ID);
-    expect(mocks.createRoom).toHaveBeenCalledWith({ lists: localLists, history: [] });
+    expect(mocks.createRoom).toHaveBeenCalledWith({ lists: localLists });
     expect(useNameStore.getState().lists.every((list) => list.roomId === ROOM_ID)).toBe(true);
     expect(window.location.hash).toBe(`#${ROOM_ID}`);
     expect(await shareRoom()).toBe(ROOM_ID);
@@ -167,6 +168,32 @@ describe('roomSync', () => {
     expect(mocks.announceSave).toHaveBeenCalledWith(2);
   });
 
+  it('saves a pick and a cleared history inside the picked list only', async () => {
+    const { useNameStore, shareRoom } = await loadModules();
+    const firstList = useNameStore.getState().lists[0];
+    useNameStore.getState().selectName(firstList.names[0].id, 'wheel');
+    useNameStore.getState().createList('Second');
+    useNameStore.getState().addName('Bo');
+    mocks.createRoom.mockResolvedValue({ id: ROOM_ID, version: 1, data: {} });
+    mocks.saveRoom.mockResolvedValue({ id: ROOM_ID, version: 2, data: {} });
+    await shareRoom();
+
+    const secondList = useNameStore.getState().lists[1];
+    useNameStore.getState().selectName(secondList.names[0].id, 'wheel');
+    await vi.advanceTimersByTimeAsync(300);
+
+    const [, pickData] = mocks.saveRoom.mock.calls[0];
+    expect(pickData.history).toBeUndefined();
+    expect(pickData.lists.map((list: NameList) => list.history.length)).toEqual([1, 1]);
+
+    mocks.saveRoom.mockResolvedValue({ id: ROOM_ID, version: 3, data: {} });
+    useNameStore.getState().clearHistory();
+    await vi.advanceTimersByTimeAsync(300);
+
+    const [, clearData] = mocks.saveRoom.mock.calls[1];
+    expect(clearData.lists.map((list: NameList) => list.history.length)).toEqual([1, 0]);
+  });
+
   it('saves unavailability set on a shared name', async () => {
     const { useNameStore, shareRoom } = await loadModules();
     mocks.createRoom.mockResolvedValue({ id: ROOM_ID, version: 1, data: {} });
@@ -198,7 +225,7 @@ describe('roomSync', () => {
       unavailableFrom: '2026-10-13',
       unavailableUntil: '2026-10-20',
     };
-    mocks.getRoom.mockResolvedValue(serverRoom(1, { lists: [roomList], history: [] }));
+    mocks.getRoom.mockResolvedValue(serverRoom(1, { lists: [roomList] }));
     window.history.replaceState(null, '', `/#${ROOM_ID}`);
     const { useNameStore, initRoomSync } = await loadModules();
 
@@ -216,7 +243,7 @@ describe('roomSync', () => {
   it('joins a room from the hash next to local lists without a toast', async () => {
     const roomList = buildRoomList('room-list', ['Ana', 'Bo']);
     const record = buildRecord('r1', 'room-list', 'room-list-Ana', '2026-01-02');
-    mocks.getRoom.mockResolvedValue(serverRoom(3, { lists: [roomList], history: [record] }));
+    mocks.getRoom.mockResolvedValue(serverRoom(3, { lists: [{ ...roomList, history: [record] }] }));
     window.history.replaceState(null, '', `/#${ROOM_ID}`);
     const { useNameStore, initRoomSync } = await loadModules();
     const localListId = useNameStore.getState().lists[0].id;
@@ -230,13 +257,14 @@ describe('roomSync', () => {
       ['room-list', ROOM_ID],
     ]);
     expect(state.activeListId).toBe('room-list');
-    expect(state.history.map((entry) => entry.id)).toEqual(['r1']);
+    const joinedList = state.lists.find((list) => list.id === 'room-list');
+    expect(joinedList?.history.map((entry) => entry.id)).toEqual(['r1']);
     expect(mocks.showSelectionToast).not.toHaveBeenCalled();
   });
 
   it('keeps local lists out of the saved snapshot', async () => {
     const roomList = buildRoomList('room-list', ['Ana']);
-    mocks.getRoom.mockResolvedValue(serverRoom(1, { lists: [roomList], history: [] }));
+    mocks.getRoom.mockResolvedValue(serverRoom(1, { lists: [roomList] }));
     mocks.saveRoom.mockResolvedValue({ id: ROOM_ID, version: 2, data: {} });
     window.history.replaceState(null, '', `/#${ROOM_ID}`);
     const { useNameStore, initRoomSync } = await loadModules();
@@ -252,7 +280,7 @@ describe('roomSync', () => {
 
   it('applies a remote save, toasts the new selection, and does not save it back', async () => {
     const roomList = buildRoomList('room-list', ['Ana', 'Bo']);
-    mocks.getRoom.mockResolvedValueOnce(serverRoom(1, { lists: [roomList], history: [] }));
+    mocks.getRoom.mockResolvedValueOnce(serverRoom(1, { lists: [roomList] }));
     window.history.replaceState(null, '', `/#${ROOM_ID}`);
     const { useNameStore, initRoomSync } = await loadModules();
     disposeRoomSync = initRoomSync();
@@ -264,12 +292,14 @@ describe('roomSync', () => {
       names: roomList.names.map((name) =>
         name.id === 'room-list-Bo' ? { ...name, selectionCount: 3 } : name
       ),
+      history: [record],
     };
-    mocks.getRoom.mockResolvedValueOnce(serverRoom(2, { lists: [pickedList], history: [record] }));
+    mocks.getRoom.mockResolvedValueOnce(serverRoom(2, { lists: [pickedList] }));
     channelHandlers.onSaved(2);
     await vi.advanceTimersByTimeAsync(1000);
 
-    expect(useNameStore.getState().history.map((entry) => entry.id)).toEqual(['r2']);
+    const [, syncedList] = useNameStore.getState().lists;
+    expect(syncedList.history.map((entry) => entry.id)).toEqual(['r2']);
     expect(mocks.showSelectionToast).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'room-list-Bo', selectionCount: 2 })
     );
@@ -277,7 +307,7 @@ describe('roomSync', () => {
   });
 
   it('ignores a broadcast for a version it already has', async () => {
-    mocks.getRoom.mockResolvedValue(serverRoom(2, { lists: [], history: [] }));
+    mocks.getRoom.mockResolvedValue(serverRoom(2, { lists: [] }));
     window.history.replaceState(null, '', `/#${ROOM_ID}`);
     const { initRoomSync } = await loadModules();
     disposeRoomSync = initRoomSync();
@@ -293,13 +323,13 @@ describe('roomSync', () => {
   it('pulls the remote room when its save is stale', async () => {
     const roomList = buildRoomList('room-list', ['Ana']);
     const remoteList = buildRoomList('room-list', ['Ana', 'Remote']);
-    mocks.getRoom.mockResolvedValueOnce(serverRoom(1, { lists: [roomList], history: [] }));
+    mocks.getRoom.mockResolvedValueOnce(serverRoom(1, { lists: [roomList] }));
     window.history.replaceState(null, '', `/#${ROOM_ID}`);
     const { useNameStore, initRoomSync } = await loadModules();
     disposeRoomSync = initRoomSync();
     await vi.advanceTimersByTimeAsync(0);
     mocks.saveRoom.mockResolvedValue(null);
-    mocks.getRoom.mockResolvedValueOnce(serverRoom(2, { lists: [remoteList], history: [] }));
+    mocks.getRoom.mockResolvedValueOnce(serverRoom(2, { lists: [remoteList] }));
 
     useNameStore.getState().addName('Local');
     await vi.advanceTimersByTimeAsync(300);
@@ -327,12 +357,12 @@ describe('roomSync', () => {
     mocks.getRoom.mockResolvedValue({
       id: OTHER_ROOM_ID,
       version: 1,
-      data: { lists: [], history: [] },
+      data: { lists: [] },
     });
     window.history.replaceState(null, '', `/#${OTHER_ROOM_ID}`);
     window.dispatchEvent(new HashChangeEvent('hashchange'));
     await vi.advanceTimersByTimeAsync(0);
-    resolveFirstSave({ id: ROOM_ID, version: 2, data: { lists: [], history: [] } });
+    resolveFirstSave({ id: ROOM_ID, version: 2, data: { lists: [] } });
     await vi.advanceTimersByTimeAsync(300);
 
     expect(mocks.saveRoom).toHaveBeenCalledTimes(1);
@@ -350,7 +380,7 @@ describe('roomSync', () => {
 
     const sharing = shareRoom();
     useNameStore.getState().addName('During');
-    resolveCreate({ id: ROOM_ID, version: 1, data: { lists: [], history: [] } });
+    resolveCreate({ id: ROOM_ID, version: 1, data: { lists: [] } });
     await sharing;
     await vi.advanceTimersByTimeAsync(300);
 
@@ -391,7 +421,7 @@ describe('roomSync', () => {
     const { useNameStore } = await loadModules();
     const cachedList = { ...buildRoomList('room-list', ['Ana']), roomId: ROOM_ID };
     useNameStore.setState({ lists: [cachedList], activeListId: 'room-list' });
-    mocks.getRoom.mockResolvedValue(serverRoom(4, { lists: [cachedList], history: [] }));
+    mocks.getRoom.mockResolvedValue(serverRoom(4, { lists: [cachedList] }));
     const { initRoomSync } = await import('./roomSync');
 
     disposeRoomSync = initRoomSync();
@@ -405,9 +435,7 @@ describe('roomSync', () => {
     const { useNameStore } = await loadModules();
     const oldRoomList = { ...buildRoomList('old-list', ['Ana']), roomId: OTHER_ROOM_ID };
     useNameStore.setState({ lists: [oldRoomList], activeListId: 'old-list' });
-    mocks.getRoom.mockResolvedValue(
-      serverRoom(1, { lists: [buildRoomList('new-list', ['Bo'])], history: [] })
-    );
+    mocks.getRoom.mockResolvedValue(serverRoom(1, { lists: [buildRoomList('new-list', ['Bo'])] }));
     window.history.replaceState(null, '', `/#${ROOM_ID}`);
     const { initRoomSync } = await import('./roomSync');
 
@@ -422,35 +450,32 @@ describe('roomSync', () => {
 
   it('gives a local copy a new id when it collides with a rejoined room list', async () => {
     const { useNameStore } = await loadModules();
-    const detachedCopy = buildRoomList('room-list', ['Ana']);
     const localRecord = buildRecord('local-r1', 'room-list', 'room-list-Ana', '2026-01-02');
-    useNameStore.setState({
-      lists: [detachedCopy],
-      activeListId: 'room-list',
-      history: [localRecord],
-    });
+    const detachedCopy = { ...buildRoomList('room-list', ['Ana']), history: [localRecord] };
+    useNameStore.setState({ lists: [detachedCopy], activeListId: 'room-list' });
     const roomRecord = buildRecord('room-r1', 'room-list', 'room-list-Ana', '2026-01-03');
-    mocks.getRoom.mockResolvedValue(
-      serverRoom(1, { lists: [buildRoomList('room-list', ['Ana', 'Bo'])], history: [roomRecord] })
-    );
+    const roomList = { ...buildRoomList('room-list', ['Ana', 'Bo']), history: [roomRecord] };
+    mocks.getRoom.mockResolvedValue(serverRoom(1, { lists: [roomList] }));
     window.history.replaceState(null, '', `/#${ROOM_ID}`);
     const { initRoomSync } = await import('./roomSync');
 
     disposeRoomSync = initRoomSync();
     await vi.advanceTimersByTimeAsync(0);
 
-    const { lists, history, activeListId } = useNameStore.getState();
+    const { lists, activeListId } = useNameStore.getState();
     const localCopy = lists.find((list) => !list.roomId);
+    const joinedList = lists.find((list) => list.roomId === ROOM_ID);
     expect(localCopy?.id).not.toBe('room-list');
-    expect(lists.find((list) => list.roomId === ROOM_ID)?.id).toBe('room-list');
+    expect(joinedList?.id).toBe('room-list');
     expect(activeListId).toBe('room-list');
-    expect(history.find((record) => record.listId === localCopy?.id)?.nameValue).toBe(
-      'room-list-Ana'
-    );
-    expect(history.filter((record) => record.listId === 'room-list').map((r) => r.id)).toEqual([
-      'room-r1',
-    ]);
-    expect(new Set(history.map((record) => record.id)).size).toBe(history.length);
+    expect(localCopy?.history).toHaveLength(1);
+    expect(localCopy?.history[0]).toMatchObject({
+      nameValue: 'room-list-Ana',
+      listId: localCopy?.id,
+    });
+    expect(joinedList?.history.map((record) => record.id)).toEqual(['room-r1']);
+    const allRecords = lists.flatMap((list) => list.history);
+    expect(new Set(allRecords.map((record) => record.id)).size).toBe(allRecords.length);
   });
 
   it('ignores a join response older than a version already applied', async () => {
@@ -461,16 +486,14 @@ describe('roomSync', () => {
           resolveJoin = resolve;
         })
       )
-      .mockResolvedValueOnce(
-        serverRoom(2, { lists: [buildRoomList('room-list', ['New'])], history: [] })
-      );
+      .mockResolvedValueOnce(serverRoom(2, { lists: [buildRoomList('room-list', ['New'])] }));
     window.history.replaceState(null, '', `/#${ROOM_ID}`);
     const { useNameStore, initRoomSync } = await loadModules();
 
     disposeRoomSync = initRoomSync();
     channelHandlers.onSubscribed();
     await vi.advanceTimersByTimeAsync(0);
-    resolveJoin(serverRoom(1, { lists: [buildRoomList('room-list', ['Old'])], history: [] }));
+    resolveJoin(serverRoom(1, { lists: [buildRoomList('room-list', ['Old'])] }));
     await vi.advanceTimersByTimeAsync(0);
 
     const roomList = useNameStore.getState().lists.find((list) => list.roomId === ROOM_ID);
@@ -479,7 +502,7 @@ describe('roomSync', () => {
 
   it('keeps a newer pulled version when an older save response arrives late', async () => {
     mocks.getRoom.mockResolvedValueOnce(
-      serverRoom(1, { lists: [buildRoomList('room-list', ['Ana'])], history: [] })
+      serverRoom(1, { lists: [buildRoomList('room-list', ['Ana'])] })
     );
     window.history.replaceState(null, '', `/#${ROOM_ID}`);
     const { useNameStore, initRoomSync } = await loadModules();
@@ -495,13 +518,13 @@ describe('roomSync', () => {
     useNameStore.getState().addName('Mine');
     await vi.advanceTimersByTimeAsync(300);
     mocks.getRoom.mockResolvedValueOnce(
-      serverRoom(3, { lists: [buildRoomList('room-list', ['Ana', 'MINE', 'Theirs'])], history: [] })
+      serverRoom(3, { lists: [buildRoomList('room-list', ['Ana', 'MINE', 'Theirs'])] })
     );
     channelHandlers.onSaved(3);
     await vi.advanceTimersByTimeAsync(0);
-    resolveSave({ id: ROOM_ID, version: 2, data: { lists: [], history: [] } });
+    resolveSave({ id: ROOM_ID, version: 2, data: { lists: [] } });
     await vi.advanceTimersByTimeAsync(0);
-    mocks.saveRoom.mockResolvedValue({ id: ROOM_ID, version: 4, data: { lists: [], history: [] } });
+    mocks.saveRoom.mockResolvedValue({ id: ROOM_ID, version: 4, data: { lists: [] } });
     useNameStore.getState().addName('Next');
     await vi.advanceTimersByTimeAsync(300);
 
@@ -541,7 +564,7 @@ describe('roomSync', () => {
 
   it('forgets the room when it expires while the tab is open', async () => {
     const roomList = { ...buildRoomList('room-list', ['Ana']), roomId: ROOM_ID };
-    mocks.getRoom.mockResolvedValueOnce(serverRoom(1, { lists: [roomList], history: [] }));
+    mocks.getRoom.mockResolvedValueOnce(serverRoom(1, { lists: [roomList] }));
     window.history.replaceState(null, '', `/#${ROOM_ID}`);
     const { useNameStore, useRoomStore, initRoomSync } = await loadModules();
     disposeRoomSync = initRoomSync();
@@ -558,7 +581,7 @@ describe('roomSync', () => {
   });
 
   it('switches rooms when the hash changes', async () => {
-    mocks.getRoom.mockResolvedValue(serverRoom(1, { lists: [], history: [] }));
+    mocks.getRoom.mockResolvedValue(serverRoom(1, { lists: [] }));
     const { initRoomSync } = await loadModules();
     disposeRoomSync = initRoomSync();
 
@@ -572,7 +595,7 @@ describe('roomSync', () => {
   });
 
   it('catches up when the tab becomes visible', async () => {
-    mocks.getRoom.mockResolvedValue(serverRoom(1, { lists: [], history: [] }));
+    mocks.getRoom.mockResolvedValue(serverRoom(1, { lists: [] }));
     window.history.replaceState(null, '', `/#${ROOM_ID}`);
     const { initRoomSync } = await loadModules();
     disposeRoomSync = initRoomSync();
@@ -608,7 +631,7 @@ describe('roomSync', () => {
     mocks.saveRoom
       .mockRejectedValueOnce(new Error('offline'))
       .mockResolvedValue({ id: ROOM_ID, version: 2, data: {} });
-    mocks.getRoom.mockResolvedValue({ id: ROOM_ID, version: 1, data: { lists: [], history: [] } });
+    mocks.getRoom.mockResolvedValue({ id: ROOM_ID, version: 1, data: { lists: [] } });
 
     useNameStore.getState().addName('Offline');
     await vi.advanceTimersByTimeAsync(300);

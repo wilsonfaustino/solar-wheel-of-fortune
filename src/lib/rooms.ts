@@ -3,7 +3,6 @@ import { supabase } from './supabase';
 
 export interface RoomData {
   lists: NameList[];
-  history: SelectionRecord[];
 }
 
 export interface Room {
@@ -22,11 +21,30 @@ function client() {
   return supabase;
 }
 
+interface StoredRoomData {
+  lists: Array<Omit<NameList, 'history'> & { history?: SelectionRecord[] }>;
+  /** Old shape: one history array for the room, from rooms saved before per-list history. */
+  history?: SelectionRecord[];
+}
+
+function parseRoomData(stored: StoredRoomData): RoomData {
+  const roomHistory = stored.history;
+  return {
+    lists: stored.lists.map((list) => ({
+      ...list,
+      history: roomHistory
+        ? roomHistory.filter((record) => record.listId === list.id)
+        : (list.history ?? []),
+    })),
+  };
+}
+
 /** The room functions return a row set: an empty set means "not found" or "stale version". */
 async function callRoomFunction(name: string, args: Record<string, unknown>): Promise<Room | null> {
   const { data, error } = await client().rpc(name, args);
   if (error) throw error;
-  return (data as Room[])[0] ?? null;
+  const row = (data as Array<Omit<Room, 'data'> & { data: StoredRoomData }>)[0];
+  return row ? { ...row, data: parseRoomData(row.data) } : null;
 }
 
 export async function createRoom(data: RoomData): Promise<Room> {
