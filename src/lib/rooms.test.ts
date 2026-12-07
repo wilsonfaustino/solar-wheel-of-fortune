@@ -22,7 +22,7 @@ vi.mock('./supabase', () => ({
 
 import { createRoom, getRoom, openRoomChannel, saveRoom } from './rooms';
 
-const EMPTY_DATA = { lists: [], history: [] };
+const EMPTY_DATA = { lists: [] };
 const ROOM = { id: 'room-1', version: 1, data: EMPTY_DATA };
 
 describe('rooms', () => {
@@ -64,6 +64,43 @@ describe('rooms', () => {
       room_data: EMPTY_DATA,
       base_version: 1,
     });
+  });
+
+  it('moves the records of an old-shape room into their lists', async () => {
+    const record = (id: string, listId: string) => ({ id, listId, nameId: 'n', nameValue: 'N' });
+    mocks.rpc.mockResolvedValue({
+      data: [
+        {
+          ...ROOM,
+          data: {
+            lists: [{ id: 'list-a' }, { id: 'list-b' }],
+            history: [record('r1', 'list-a'), record('r2', 'list-b'), record('r3', 'list-a')],
+          },
+        },
+      ],
+      error: null,
+    });
+
+    const room = await getRoom('room-1');
+
+    expect(room?.data).toEqual({
+      lists: [
+        { id: 'list-a', history: [record('r1', 'list-a'), record('r3', 'list-a')] },
+        { id: 'list-b', history: [record('r2', 'list-b')] },
+      ],
+    });
+  });
+
+  it('keeps the history inside each list of a new-shape room', async () => {
+    const listHistory = [{ id: 'r1', listId: 'list-a' }];
+    mocks.rpc.mockResolvedValue({
+      data: [{ ...ROOM, data: { lists: [{ id: 'list-a', history: listHistory }, { id: 'b' }] } }],
+      error: null,
+    });
+
+    const room = await getRoom('room-1');
+
+    expect(room?.data.lists.map((list) => list.history)).toEqual([listHistory, []]);
   });
 
   it('throws the rpc error', async () => {

@@ -54,13 +54,13 @@ function slugify(title: string): string {
 
 /**
  * Serializes a list's names, cycles, events and, optionally, its selection state
- * and the history records belonging to that list.
+ * and its history.
  */
 export function exportListToJSON(
   list: NameList,
-  options: { history?: SelectionRecord[]; includeState?: boolean; filename?: string } = {}
+  options: { includeState?: boolean; filename?: string } = {}
 ): void {
-  const { history = [], includeState = true, filename } = options;
+  const { includeState = true, filename } = options;
 
   const payload: SharedListFile = {
     metadata: {
@@ -81,15 +81,13 @@ export function exportListToJSON(
       cycles: list.cycles ?? [],
       events: list.events ?? [],
       history: includeState
-        ? history
-            .filter((record) => record.listId === list.id)
-            .map((record) => ({
-              nameValue: record.nameValue,
-              timestamp: toISO(record.timestamp) ?? new Date().toISOString(),
-              sessionId: record.sessionId,
-              spinDuration: record.spinDuration,
-              selectionMethod: record.selectionMethod,
-            }))
+        ? list.history.map((record) => ({
+            nameValue: record.nameValue,
+            timestamp: toISO(record.timestamp) ?? new Date().toISOString(),
+            sessionId: record.sessionId,
+            spinDuration: record.spinDuration,
+            selectionMethod: record.selectionMethod,
+          }))
         : [],
     },
   };

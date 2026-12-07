@@ -29,7 +29,7 @@ export class WheelPage extends BasePage {
     await this.spinWith(() => this.pressSpace());
   }
 
-  /** Each spin appends a history record; the count alone stalls once the 100-record cap trims. */
+  /** Each spin appends a record to the active list history; the count alone stalls once the 100-record cap trims. */
   private async spinWith(trigger: () => Promise<void>) {
     const lastRecordBefore = await this.lastStoredRecordId();
     await trigger();
@@ -41,7 +41,10 @@ export class WheelPage extends BasePage {
   private async lastStoredRecordId(): Promise<string | null> {
     return await this.page.evaluate((storeKey) => {
       const stored = localStorage.getItem(storeKey);
-      return stored ? (JSON.parse(stored).state.history.at(-1)?.id ?? null) : null;
+      if (!stored) return null;
+      const { lists, activeListId } = JSON.parse(stored).state;
+      const activeList = lists.find((list: { id: string }) => list.id === activeListId);
+      return activeList?.history.at(-1)?.id ?? null;
     }, NAME_STORE_KEY);
   }
 

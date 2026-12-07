@@ -22,6 +22,7 @@ describe('HistoryPanel', () => {
     useNameStore.setState({
       lists: [
         {
+          history: [],
           id: 'list-1',
           title: 'Test List',
           names: seededNames,
@@ -30,7 +31,6 @@ describe('HistoryPanel', () => {
         },
       ],
       activeListId: 'list-1',
-      history: [],
     });
   });
 
@@ -102,14 +102,12 @@ describe('HistoryPanel', () => {
     render(<HistoryPanel />);
 
     const user = userEvent.setup();
-    const clearButton = screen.getByRole('button', { name: /clear all history/i });
+    const clearButton = screen.getByRole('button', { name: /clear list history/i });
 
     await user.click(clearButton);
 
-    expect(screen.getByText('Clear All History?')).toBeInTheDocument();
-    expect(
-      screen.getByText(/this will permanently delete all selection history/i)
-    ).toBeInTheDocument();
+    expect(screen.getByText('Clear List History?')).toBeInTheDocument();
+    expect(screen.getByText(/history of the active list/i)).toBeInTheDocument();
   });
 
   it('should clear all history when confirmation is accepted', async () => {
@@ -120,11 +118,11 @@ describe('HistoryPanel', () => {
     render(<HistoryPanel />);
 
     const user = userEvent.setup();
-    const clearButton = screen.getByRole('button', { name: /clear all history/i });
+    const clearButton = screen.getByRole('button', { name: /clear list history/i });
 
     await user.click(clearButton);
 
-    const confirmButton = screen.getByRole('button', { name: /clear all/i });
+    const confirmButton = screen.getByRole('button', { name: /^clear history$/i });
     await user.click(confirmButton);
 
     expect(screen.getByText(/spin the wheel to record selections/i)).toBeInTheDocument();
@@ -138,7 +136,7 @@ describe('HistoryPanel', () => {
     render(<HistoryPanel />);
 
     const user = userEvent.setup();
-    const clearButton = screen.getByRole('button', { name: /clear all history/i });
+    const clearButton = screen.getByRole('button', { name: /clear list history/i });
 
     await user.click(clearButton);
 
@@ -147,6 +145,21 @@ describe('HistoryPanel', () => {
 
     expect(screen.getByText('ALICE')).toBeInTheDocument();
     expect(screen.getByText('BOB')).toBeInTheDocument();
+  });
+
+  it('should show only the active list records and counts', () => {
+    useNameStore.getState().selectName('name-1', 'wheel');
+    useNameStore.getState().createList('Other');
+    useNameStore.getState().addName('Zoe');
+    const otherList = useNameStore.getState().lists[1];
+    useNameStore.getState().selectName(otherList.names[0].id, 'wheel');
+    useNameStore.getState().selectName(otherList.names[0].id, 'wheel');
+
+    render(<HistoryPanel />);
+
+    expect(screen.getByText(/2 total • 1 unique/)).toBeInTheDocument();
+    expect(screen.getAllByText('ZOE')).toHaveLength(2);
+    expect(screen.queryByText('ALICE')).not.toBeInTheDocument();
   });
 
   it('should display "History" heading', () => {

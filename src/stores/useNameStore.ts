@@ -38,6 +38,7 @@ function createDefaultList(): NameList {
     id: generateId(),
     title: 'Default List',
     names: DEFAULT_NAMES.map(createName),
+    history: [],
     createdAt: new Date(),
     updatedAt: new Date(),
   };
@@ -51,24 +52,35 @@ function createEmptyList(title: string, description?: string): NameList {
     names: [],
     cycles: [],
     events: [],
+    history: [],
     createdAt: new Date(),
     updatedAt: new Date(),
   };
 }
 
 const HISTORY_LIMIT = 100;
+const NO_HISTORY: SelectionRecord[] = [];
 
-/** Caps each list separately: a busy local list must not trim (and sync away) a shared list's records. */
-function trimHistoryPerList(history: SelectionRecord[]): SelectionRecord[] {
-  const keptByList = new Map<string, number>();
-  return [...history]
-    .reverse()
-    .filter((record) => {
-      const kept = keptByList.get(record.listId) ?? 0;
-      keptByList.set(record.listId, kept + 1);
-      return kept < HISTORY_LIMIT;
-    })
-    .reverse();
+function keepLatestRecords(history: SelectionRecord[]): SelectionRecord[] {
+  return history.slice(-HISTORY_LIMIT);
+}
+
+const STORE_VERSION = 1;
+
+type PersistedState = Pick<NameState, 'lists' | 'activeListId' | 'currentTheme'>;
+
+/** Version 0 kept one global history array; version 1 keeps each list's records inside the list. */
+function migrateToPerListHistory(persisted: Record<string, unknown>): Record<string, unknown> {
+  const { history, ...rest } = persisted as { history?: SelectionRecord[]; lists?: NameList[] };
+  if (!rest.lists) return rest;
+  const globalHistory = history ?? [];
+  return {
+    ...rest,
+    lists: rest.lists.map((list) => ({
+      ...list,
+      history: keepLatestRecords(globalHistory.filter((record) => record.listId === list.id)),
+    })),
+  };
 }
 
 const initialList = createDefaultList();
@@ -76,7 +88,6 @@ const initialList = createDefaultList();
 interface NameState {
   lists: NameList[];
   activeListId: string | null;
-  history: SelectionRecord[];
   currentTheme: Theme;
 }
 
@@ -119,7 +130,6 @@ export const useNameStore = create<NameStore>()(
     immer((set) => ({
       lists: [initialList],
       activeListId: initialList.id,
-      history: [],
       currentTheme: DEFAULT_THEME,
 
       addCycle: (cycle: Omit<Cycle, 'id'>) => {
@@ -276,14 +286,14 @@ export const useNameStore = create<NameStore>()(
             if (!name) return;
 
             const timestamp = new Date(record.timestamp);
-            const isDuplicate = draft.history.some(
+            const isDuplicate = target.history.some(
               (existing) =>
                 existing.nameId === name.id &&
                 new Date(existing.timestamp).getTime() === timestamp.getTime()
             );
             if (isDuplicate) return;
 
-            draft.history.push({
+            target.history.push({
               id: generateId(),
               nameId: name.id,
               nameValue: record.nameValue,
@@ -296,11 +306,11 @@ export const useNameStore = create<NameStore>()(
           });
 
           // The app reads history order as chronological, so imported records must slot in by date
-          draft.history.sort(
+          target.history.sort(
             (first, second) =>
               new Date(first.timestamp).getTime() - new Date(second.timestamp).getTime()
           );
-          draft.history = trimHistoryPerList(draft.history);
+          target.history = keepLatestRecords(target.history);
 
           target.updatedAt = new Date();
           draft.activeListId = target.id;
@@ -319,6 +329,7 @@ export const useNameStore = create<NameStore>()(
             id: generateId(),
             title: title.trim() || 'New List',
             names: [],
+            history: [],
             createdAt: new Date(),
             updatedAt: new Date(),
           };
@@ -461,20 +472,22 @@ export const useNameStore = create<NameStore>()(
             spinDuration: 0,
             selectionMethod,
           };
-          draft.history.push(record);
-          draft.history = trimHistoryPerList(draft.history);
+          activeList.history.push(record);
+          activeList.history = keepLatestRecords(activeList.history);
         });
       },
 
       clearHistory: () => {
         set((draft) => {
-          draft.history = [];
+          const activeList = selectActiveList(draft);
+          if (activeList) activeList.history = [];
         });
       },
 
       deleteHistoryItem: (id: string) => {
         set((draft) => {
-          draft.history = draft.history.filter((item) => item.id !== id);
+          const activeList = selectActiveList(draft);
+          if (activeList) activeList.history = activeList.history.filter((item) => item.id !== id);
         });
       },
 
@@ -486,12 +499,17 @@ export const useNameStore = create<NameStore>()(
     })),
     {
       name: 'radial-randomizer-v1-state',
-      partialize: (state) => ({
+      version: STORE_VERSION,
+      partialize: (state): PersistedState => ({
         lists: state.lists,
         activeListId: state.activeListId,
-        history: state.history,
         currentTheme: state.currentTheme,
       }),
+      migrate: (persisted, version) => {
+        let state = persisted as Record<string, unknown>;
+        if (version < 1) state = migrateToPerListHistory(state);
+        return state as PersistedState;
+      },
     }
   )
 );
@@ -500,6 +518,9 @@ export type ActiveListSlice = Pick<NameState, 'lists' | 'activeListId'>;
 
 export const selectActiveList = (state: ActiveListSlice): NameList | undefined =>
   state.lists.find((list) => list.id === state.activeListId);
+
+export const selectActiveHistory = (state: ActiveListSlice): SelectionRecord[] =>
+  selectActiveList(state)?.history ?? NO_HISTORY;
 
 export const selectActiveNames = (state: ActiveListSlice): Name[] =>
   selectActiveList(state)?.names.filter((name) => !name.isExcluded) ?? [];

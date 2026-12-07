@@ -37,18 +37,16 @@ let isApplyingRemote = false;
 
 export const isRoomSyncAvailable = supabase !== null;
 
-function buildRoomData(lists: NameList[], history: SelectionRecord[], roomId: string): RoomData {
-  const roomLists = lists.filter((list) => list.roomId === roomId);
-  const roomListIds = new Set(roomLists.map((list) => list.id));
-  return {
-    lists: roomLists,
-    history: history.filter((record) => roomListIds.has(record.listId)),
-  };
+function buildRoomData(lists: NameList[], roomId: string): RoomData {
+  return { lists: lists.filter((list) => list.roomId === roomId) };
 }
 
 function snapshotRoom(roomId: string): RoomData {
-  const { lists, history } = useNameStore.getState();
-  return buildRoomData(lists, history, roomId);
+  return buildRoomData(useNameStore.getState().lists, roomId);
+}
+
+function timestampOf(record: SelectionRecord): number {
+  return new Date(record.timestamp).getTime();
 }
 
 function fingerprintRoom(roomId: string): string {
@@ -60,7 +58,7 @@ function applyRoomData(
   data: RoomData,
   options: { announce: boolean; focus: boolean }
 ) {
-  const { lists, history, activeListId } = useNameStore.getState();
+  const { lists, activeListId } = useNameStore.getState();
   const remoteLists: NameList[] = data.lists.map((list) => ({ ...list, roomId: room.id }));
   const remoteListIds = new Set(remoteLists.map((list) => list.id));
   // A local copy of a room list (left the room, then rejoined) needs its own id: store actions act on the first id match
@@ -72,25 +70,21 @@ function applyRoomData(
   // One room per device: lists of a previous room stay here as plain local lists
   const localLists = lists
     .filter((list) => list.roomId !== room.id)
-    .map((list) => ({
-      ...list,
-      id: renamedListIds.get(list.id) ?? list.id,
-      roomId: undefined,
-    }));
-  const localHistory = history.map((record) => {
-    const renamedListId = renamedListIds.get(record.listId);
-    return renamedListId ? { ...record, id: crypto.randomUUID(), listId: renamedListId } : record;
-  });
-  const replacedListIds = new Set(
-    [...lists.filter((list) => list.roomId === room.id), ...remoteLists].map((list) => list.id)
-  );
-  const knownRecordIds = new Set(history.map((record) => record.id));
-  const nextHistory = [
-    ...localHistory.filter((record) => !replacedListIds.has(record.listId)),
-    ...data.history,
-  ].sort(
-    (first, second) => new Date(first.timestamp).getTime() - new Date(second.timestamp).getTime()
-  );
+    .map((list) => {
+      const renamedListId = renamedListIds.get(list.id);
+      if (!renamedListId) return { ...list, roomId: undefined };
+      return {
+        ...list,
+        id: renamedListId,
+        roomId: undefined,
+        history: list.history.map((record) => ({
+          ...record,
+          id: crypto.randomUUID(),
+          listId: renamedListId,
+        })),
+      };
+    });
+  const knownRecordIds = new Set(lists.flatMap((list) => list.history).map((record) => record.id));
   const nextLists = [...localLists, ...remoteLists];
   const isActiveListKept = nextLists.some((list) => list.id === activeListId);
   const fallbackListId = nextLists[0]?.id ?? null;
@@ -100,7 +94,6 @@ function applyRoomData(
   try {
     useNameStore.setState({
       lists: nextLists,
-      history: nextHistory,
       activeListId: options.focus && remoteLists[0] ? remoteLists[0].id : keptListId,
     });
   } finally {
@@ -109,7 +102,14 @@ function applyRoomData(
   room.syncedFingerprint = fingerprintRoom(room.id);
 
   if (options.announce) {
-    const latestNewRecord = data.history.findLast((record) => !knownRecordIds.has(record.id));
+    const latestNewRecord = remoteLists
+      .flatMap((list) => list.history)
+      .filter((record) => !knownRecordIds.has(record.id))
+      .reduce<SelectionRecord | undefined>(
+        (latest, record) =>
+          !latest || timestampOf(record) >= timestampOf(latest) ? record : latest,
+        undefined
+      );
     const selectedName = remoteLists
       .flatMap((list) => list.names)
       .find((name) => name.id === latestNewRecord?.nameId);
@@ -273,15 +273,15 @@ function forgetMissingRoom(roomId: string) {
 /** Moves every current list into a new room and returns its id. */
 export async function shareRoom(): Promise<string> {
   if (activeRoom) return activeRoom.id;
-  const { lists, history } = useNameStore.getState();
-  const created = await createRoom({ lists, history });
+  const { lists } = useNameStore.getState();
+  const created = await createRoom({ lists });
   useNameStore.setState({
     lists: useNameStore.getState().lists.map((list) => ({ ...list, roomId: created.id })),
   });
   const room = startRoom(created.id, created.version);
   // The server holds the snapshot sent above; edits made while createRoom ran still need a save
   const sentLists = lists.map((list) => ({ ...list, roomId: created.id }));
-  room.syncedFingerprint = JSON.stringify(buildRoomData(sentLists, history, created.id));
+  room.syncedFingerprint = JSON.stringify(buildRoomData(sentLists, created.id));
   scheduleSave(room);
   return created.id;
 }

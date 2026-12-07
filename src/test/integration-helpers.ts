@@ -19,6 +19,7 @@ export function clearPersistedState(): void {
     id: crypto.randomUUID(),
     title: 'Default List',
     names: [],
+    history: [],
     createdAt: new Date(),
     updatedAt: new Date(),
   };
@@ -26,7 +27,6 @@ export function clearPersistedState(): void {
   useNameStore.setState({
     lists: [initialList],
     activeListId: initialList.id,
-    history: [],
     currentTheme: 'cyan',
   });
 }

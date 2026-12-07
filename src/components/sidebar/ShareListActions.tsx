@@ -12,14 +12,13 @@ interface ShareListActionsProps {
 
 function ShareListActionsComponent({ activeList }: Readonly<ShareListActionsProps>) {
   const importList = useNameStore((state) => state.importList);
-  const history = useNameStore((state) => state.history);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [importError, setImportError] = useState<string | null>(null);
   const [includeState, setIncludeState] = useState(true);
 
   const handleExport = useCallback(() => {
-    if (activeList) exportListToJSON(activeList, { history, includeState });
-  }, [activeList, history, includeState]);
+    if (activeList) exportListToJSON(activeList, { includeState });
+  }, [activeList, includeState]);
 
   const handleFileChange = useCallback(
     async (event: React.ChangeEvent<HTMLInputElement>) => {

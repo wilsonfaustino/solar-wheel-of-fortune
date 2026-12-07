@@ -14,7 +14,7 @@ export class HistoryPage extends BasePage {
     this.historyItems = page
       .locator('.group')
       .filter({ has: page.getByRole('button', { name: /delete/i }) });
-    this.clearHistoryButton = page.getByRole('button', { name: /clear all/i });
+    this.clearHistoryButton = page.getByRole('button', { name: /clear list history/i });
     this.exportButton = page.getByRole('button', { name: /export/i });
     this.statsText = page.getByText(/total.*unique/i);
     this.noHistoryMessage = page.getByText(/spin the wheel to record selections/i);
@@ -35,7 +35,7 @@ export class HistoryPage extends BasePage {
   async clearAllHistory() {
     await this.clearHistoryButton.click();
     // Confirm in dialog
-    const confirmButton = this.page.getByRole('button', { name: /clear all/i });
+    const confirmButton = this.page.getByRole('button', { name: /^clear history$/i });
     await confirmButton.click();
   }
 

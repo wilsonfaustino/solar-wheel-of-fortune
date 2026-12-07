@@ -154,6 +154,7 @@ describe('NameManagementSidebar Integration Tests', () => {
       useNameStore.setState({
         lists: [
           {
+            history: [],
             id: 'default',
             title: 'Default List',
             names: sampleNames.slice(0, 3), // Alice, Bob, Charlie
@@ -162,7 +163,6 @@ describe('NameManagementSidebar Integration Tests', () => {
           },
         ],
         activeListId: 'default',
-        history: [],
         currentTheme: 'cyan',
       });
 

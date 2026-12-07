@@ -22,6 +22,8 @@ export interface NameList {
   names: Name[];
   cycles?: Cycle[];
   events?: SpecialEvent[];
+  /** Chronological, oldest first, capped per list. */
+  history: SelectionRecord[];
   /** Set when the list lives in a shared room; lists without it never leave this device. */
   roomId?: string;
   createdAt: Date;

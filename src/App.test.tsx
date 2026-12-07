@@ -57,6 +57,7 @@ describe('App - Auto-Exclusion Logic', () => {
     const now = new Date();
     state.lists = [
       {
+        history: [],
         id: 'default',
         title: 'Default List',
         names: [
@@ -158,6 +159,7 @@ describe('App - Auto-Exclusion Logic', () => {
     const now = new Date();
     state.lists = [
       {
+        history: [],
         id: 'default',
         title: 'Default List',
         names: [
@@ -345,6 +347,7 @@ describe('App - Instruction Text Glitch Effect', () => {
     const now = new Date();
     state.lists = [
       {
+        history: [],
         id: 'default',
         title: 'Default List',
         names: [

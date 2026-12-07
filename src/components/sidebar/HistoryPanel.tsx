@@ -1,6 +1,6 @@
 import { Download, Trash2 } from 'lucide-react';
 import { memo, useCallback, useMemo, useState } from 'react';
-import { useNameStore } from '../../stores/useNameStore';
+import { selectActiveHistory, useNameStore } from '../../stores/useNameStore';
 import type { SelectionRecord } from '../../types/name';
 import { UncontrolledConfirmDialog } from '../shared';
 import { Button } from '../ui/button';
@@ -10,7 +10,7 @@ import { HistoryItem } from './HistoryItem';
 const DISPLAY_LIMIT = 20;
 
 function HistoryPanelComponent() {
-  const history = useNameStore((state) => state.history);
+  const history = useNameStore(selectActiveHistory);
   const deleteHistoryItem = useNameStore((state) => state.deleteHistoryItem);
   const clearHistory = useNameStore((state) => state.clearHistory);
   const [showExportModal, setShowExportModal] = useState(false);
@@ -81,9 +81,9 @@ function HistoryPanelComponent() {
               Export
             </Button>
             <UncontrolledConfirmDialog
-              title="Clear All History?"
-              description="This will permanently delete all selection history. This action cannot be undone."
-              confirmLabel="Clear All"
+              title="Clear List History?"
+              description="This will permanently delete the selection history of the active list. Other lists keep their history. This action cannot be undone."
+              confirmLabel="Clear History"
               onConfirm={clearHistory}
               variant="danger"
             >
@@ -92,7 +92,7 @@ function HistoryPanelComponent() {
                 variant="tech-destructive"
                 size="tech-sm"
                 className="flex-1 text-sm"
-                aria-label="Clear all history"
+                aria-label="Clear list history"
               >
                 <Trash2 className="size-4" />
                 Clear

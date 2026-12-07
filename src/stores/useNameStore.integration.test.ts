@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { clearPersistedState } from '@/test/integration-helpers';
 import { defaultNameList, sampleSelectionHistory } from '@/test/test-data';
-import { useNameStore } from './useNameStore';
+import { selectActiveHistory, useNameStore } from './useNameStore';
 
 describe('useNameStore Integration Tests', () => {
   beforeEach(() => {
@@ -60,7 +60,6 @@ describe('useNameStore Integration Tests', () => {
       useNameStore.setState({
         lists: [defaultNameList],
         activeListId: 'default',
-        history: [],
         currentTheme: 'cyan',
       });
 
@@ -93,7 +92,6 @@ describe('useNameStore Integration Tests', () => {
       useNameStore.setState({
         lists: [defaultNameList],
         activeListId: 'default',
-        history: [],
         currentTheme: 'cyan',
       });
 
@@ -107,10 +105,10 @@ describe('useNameStore Integration Tests', () => {
       selectName(charlie.id, 'wheel');
 
       const state = useNameStore.getState();
-      expect(state.history).toHaveLength(3);
-      expect(state.history[0].nameValue).toBe('Alice');
-      expect(state.history[1].nameValue).toBe('Bob');
-      expect(state.history[2].nameValue).toBe('Charlie');
+      expect(selectActiveHistory(state)).toHaveLength(3);
+      expect(selectActiveHistory(state)[0].nameValue).toBe('Alice');
+      expect(selectActiveHistory(state)[1].nameValue).toBe('Bob');
+      expect(selectActiveHistory(state)[2].nameValue).toBe('Charlie');
 
       for (let i = 0; i < 47; i++) {
         const name = defaultNameList.names[i % 5];
@@ -118,15 +116,14 @@ describe('useNameStore Integration Tests', () => {
       }
 
       const finalState = useNameStore.getState();
-      expect(finalState.history.length).toBeGreaterThanOrEqual(50);
-      expect(finalState.history.length).toBeLessThanOrEqual(51);
+      expect(selectActiveHistory(finalState).length).toBeGreaterThanOrEqual(50);
+      expect(selectActiveHistory(finalState).length).toBeLessThanOrEqual(51);
     });
 
     it('should delete single record and clear all history', () => {
       useNameStore.setState({
-        lists: [defaultNameList],
+        lists: [{ ...defaultNameList, history: sampleSelectionHistory }],
         activeListId: 'default',
-        history: sampleSelectionHistory,
         currentTheme: 'cyan',
       });
 
@@ -136,13 +133,13 @@ describe('useNameStore Integration Tests', () => {
       deleteHistoryItem(firstRecordId);
 
       let state = useNameStore.getState();
-      expect(state.history).toHaveLength(2);
-      expect(state.history.some((r) => r.id === firstRecordId)).toBe(false);
+      expect(selectActiveHistory(state)).toHaveLength(2);
+      expect(selectActiveHistory(state).some((r) => r.id === firstRecordId)).toBe(false);
 
       clearHistory();
 
       state = useNameStore.getState();
-      expect(state.history).toHaveLength(0);
+      expect(selectActiveHistory(state)).toHaveLength(0);
     });
   });
 
@@ -151,7 +148,6 @@ describe('useNameStore Integration Tests', () => {
       useNameStore.setState({
         lists: [defaultNameList],
         activeListId: 'default',
-        history: [],
         currentTheme: 'cyan',
       });
 
@@ -171,7 +167,7 @@ describe('useNameStore Integration Tests', () => {
       selectName(grace!.id, 'wheel');
 
       state = useNameStore.getState();
-      expect(state.history).toHaveLength(2);
+      expect(selectActiveHistory(state)).toHaveLength(2);
 
       clearSelections();
 
@@ -225,11 +221,12 @@ describe('useNameStore Integration Tests', () => {
       const finalState = useNameStore.getState();
       expect(finalState.lists).toHaveLength(3);
       expect(finalState.activeListId).toBe(teamBId);
-      expect(finalState.history).toHaveLength(1);
+      expect(selectActiveHistory(finalState)).toHaveLength(0);
 
       const teamA = finalState.lists.find((l) => l.title === 'Team A');
       const teamB = finalState.lists.find((l) => l.title === 'Team B');
 
+      expect(teamA?.history).toHaveLength(1);
       expect(teamA?.names).toHaveLength(2);
       expect(teamB?.names).toHaveLength(1);
       expect(teamA?.names.some((n) => n.value === 'CHARLIE')).toBe(false);
@@ -268,6 +265,7 @@ describe('importList', () => {
     useNameStore.setState({
       lists: [
         {
+          history: [],
           id: 'existing',
           title: 'Squad A',
           names: [
@@ -289,7 +287,6 @@ describe('importList', () => {
         },
       ],
       activeListId: 'existing',
-      history: [],
     });
   });
 
@@ -308,7 +305,7 @@ describe('importList', () => {
   it('rebuilds history records against the merged names', () => {
     useNameStore.getState().importList(shared);
 
-    const [record] = useNameStore.getState().history;
+    const [record] = selectActiveHistory(useNameStore.getState());
     expect(record).toMatchObject({ nameId: 'kept', listId: 'existing', nameValue: 'ALICE' });
     expect(record.timestamp).toEqual(new Date('2026-02-01T00:00:00.000Z'));
   });
@@ -326,7 +323,7 @@ describe('importList', () => {
       ],
     });
 
-    expect(useNameStore.getState().history).toHaveLength(0);
+    expect(selectActiveHistory(useNameStore.getState())).toHaveLength(0);
   });
 
   it('leaves local selection state alone when the file carries none', () => {
@@ -346,29 +343,34 @@ describe('importList', () => {
     useNameStore.getState().importList(shared);
     useNameStore.getState().importList(shared);
 
-    expect(useNameStore.getState().history).toHaveLength(1);
+    expect(selectActiveHistory(useNameStore.getState())).toHaveLength(1);
   });
 
   it('keeps history in chronological order after an import', () => {
-    useNameStore.setState({
-      history: [
-        {
-          id: 'local',
-          nameId: 'kept',
-          nameValue: 'ALICE',
-          listId: 'existing',
-          timestamp: new Date('2026-03-01'),
-          sessionId: '',
-          spinDuration: 0,
-        },
-      ],
-    });
+    useNameStore.setState((current) => ({
+      lists: current.lists.map((list) => ({
+        ...list,
+        history: [
+          {
+            id: 'local',
+            nameId: 'kept',
+            nameValue: 'ALICE',
+            listId: 'existing',
+            timestamp: new Date('2026-03-01'),
+            sessionId: '',
+            spinDuration: 0,
+          },
+        ],
+      })),
+    }));
 
     useNameStore.getState().importList(shared);
 
-    const timestamps = useNameStore.getState().history.map((record) => record.timestamp.getTime());
+    const timestamps = selectActiveHistory(useNameStore.getState()).map((record) =>
+      record.timestamp.getTime()
+    );
     expect(timestamps).toEqual([...timestamps].sort((first, second) => first - second));
-    expect(useNameStore.getState().history.at(-1)?.id).toBe('local');
+    expect(selectActiveHistory(useNameStore.getState()).at(-1)?.id).toBe('local');
   });
 
   it('creates a new active list when no title matches', () => {
