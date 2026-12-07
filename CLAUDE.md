@@ -239,7 +239,9 @@ bun test:ui     # Debug with Vitest UI
 - Use `useShallow` hook when selecting multiple state values to prevent re-renders
 - Derived data (filtered names) should use `useMemo` to avoid infinite loops
 - Store actions: addName, deleteName, updateName, markSelected, setActiveList, createList, deleteList, updateListTitle, toggleNameExclusion, clearSelections, resetList, bulkAddNames, setUnavailability, clearUnavailability
-- History cap is 100 records per list, not global, so a busy local list never trims a shared list
+- Each `NameList` owns its `history` (chronological, capped at 100 records). Read it with `selectActiveHistory`; clear and delete act on the active list
+- The persisted names store has a `version` and a `migrate` function. Put every saved-shape change there as a new version step; version 1 moved the old global history into lists
+- `rooms.ts` parses each room payload; a payload with a top-level `history` array is the old shape and converts on read
 
 **Live Rooms** (Session 36)
 - Setup: copy `.env.example` to `.env.local`, set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (publishable key only, never the secret key). Schema: `supabase/schema.sql`
