@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { useNameStore } from '../../stores/useNameStore';
 import { CycleWidget } from './CycleWidget';
 
@@ -43,6 +43,17 @@ describe('CycleWidget', () => {
     useNameStore.setState((current) => ({
       lists: current.lists.map((list) => ({ ...list, cycles: [], events: [] })),
     }));
+  });
+
+  it('keeps the scrolled week in view after a name is picked', () => {
+    vi.setSystemTime(new Date(2026, 7, 25, 12));
+    seedCycle();
+    render(<CycleWidget />);
+    const grid = screen.getByLabelText('Cycle weekday grid');
+    grid.scrollTop = 40;
+    const state = useNameStore.getState();
+    act(() => state.selectName(state.lists[0].names[0].id, 'wheel'));
+    expect(grid.scrollTop).toBe(40);
   });
 
   it('renders nothing outside any cycle', () => {

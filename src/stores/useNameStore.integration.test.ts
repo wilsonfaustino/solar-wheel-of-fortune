@@ -302,6 +302,29 @@ describe('importList', () => {
     expect(list?.events).toHaveLength(1);
   });
 
+  it('matches the first local duplicate and indexes new entries within one file', () => {
+    const state = useNameStore.getState();
+    state.addName('Alice');
+    const bob = { ...shared.names[0], value: 'BOB' };
+    const pick = { ...shared.history[0], nameValue: 'BOB' };
+    state.importList({
+      ...shared,
+      names: [...shared.names, bob, { ...bob, weight: 2 }],
+      cycles: [...shared.cycles, { ...shared.cycles[0], cooldownWeeks: 3 }],
+      events: [...shared.events, ...shared.events],
+      history: [...shared.history, pick, pick],
+    });
+    const list = activeList();
+    expect(list?.names).toMatchObject([
+      { id: 'kept', selectionCount: 3 },
+      { value: 'ALICE', selectionCount: 0 },
+      { value: 'BOB', weight: 2 },
+    ]);
+    expect(list?.history.map((record) => record.nameId)).toEqual(['kept', list?.names[2].id]);
+    expect(list?.cycles).toMatchObject([{ cooldownWeeks: 3 }]);
+    expect(list?.events).toHaveLength(1);
+  });
+
   it('rebuilds history records against the merged names', () => {
     useNameStore.getState().importList(shared);
 

@@ -1,18 +1,20 @@
-import { memo } from 'react';
+import { memo, type ReactElement } from 'react';
 import { AlertDialog } from '../ui/alert-dialog';
 
-interface ConfirmDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+type ConfirmDialogProps = (
+  | { open: boolean; onOpenChange: (open: boolean) => void; children?: never }
+  | { children: ReactElement; open?: never; onOpenChange?: never }
+) & {
   title: string;
   description: string;
   confirmLabel?: string;
   cancelLabel?: string;
   onConfirm: () => void;
   variant?: 'danger' | 'warning' | 'info';
-}
+};
 
 function ConfirmDialogComponent({
+  children,
   open,
   onOpenChange,
   title,
@@ -22,18 +24,14 @@ function ConfirmDialogComponent({
   onConfirm,
   variant = 'danger',
 }: Readonly<ConfirmDialogProps>) {
-  const handleConfirm = () => {
-    onConfirm();
-    onOpenChange(false);
-  };
-
   return (
     <AlertDialog.Root open={open} onOpenChange={onOpenChange}>
+      {children && <AlertDialog.Trigger asChild>{children}</AlertDialog.Trigger>}
       <AlertDialog.Content>
         <AlertDialog.Title>{title}</AlertDialog.Title>
         <AlertDialog.Description>{description}</AlertDialog.Description>
         <AlertDialog.Footer
-          onConfirm={handleConfirm}
+          onConfirm={onConfirm}
           confirmLabel={confirmLabel}
           variant={variant}
           cancelLabel={cancelLabel}

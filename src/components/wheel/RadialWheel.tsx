@@ -2,6 +2,7 @@ import { m, useReducedMotion } from 'motion/react';
 import { forwardRef, useCallback, useImperativeHandle, useState } from 'react';
 import { ANIMATION_CONFIG, WHEEL_CONFIG } from '../../constants/defaults';
 import { useSpinSound } from '../../hooks';
+import { useLocalDay } from '../../hooks/useLocalDay';
 import type { Name } from '../../types/name';
 import { isUnavailableToday } from '../../utils/name';
 import { CenterButton } from './CenterButton';
@@ -32,7 +33,8 @@ export const RadialWheel = forwardRef<RadialWheelRef, RadialWheelProps>(
 
     const isSpinning = activeSpin !== null;
     const wheelNames = activeSpin?.wheelNames ?? names;
-    const hasSelectableNames = names.some((name) => !isUnavailableToday(name));
+    const today = useLocalDay();
+    const hasSelectableNames = names.some((name) => !isUnavailableToday(name, today));
 
     const handleSpin = useCallback(() => {
       // Read today at spin time so a tab left open overnight drops yesterday's marks
@@ -106,7 +108,7 @@ export const RadialWheel = forwardRef<RadialWheelRef, RadialWheelProps>(
             />
             <g id="names-container">
               {wheelNames.map((name, index) => {
-                const isUnavailable = isUnavailableToday(name);
+                const isUnavailable = isUnavailableToday(name, today);
                 return (
                   <NameLabel
                     key={name.id}

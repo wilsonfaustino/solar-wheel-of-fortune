@@ -17,10 +17,10 @@ export function toLocalISODay(date: Date): string {
 }
 
 // ISO day strings sort the same as the dates they hold
-export function isUnavailableToday(name: Name, today = new Date()): boolean {
+export function isUnavailableToday(name: Name, today: Date | string = new Date()): boolean {
   const { unavailableFrom, unavailableUntil } = name;
   if (!unavailableFrom || !unavailableUntil) return false;
-  const todayISO = toLocalISODay(today);
+  const todayISO = typeof today === 'string' ? today : toLocalISODay(today);
   return unavailableFrom <= todayISO && todayISO <= unavailableUntil;
 }
 

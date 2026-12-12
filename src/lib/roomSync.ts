@@ -186,7 +186,7 @@ async function saveRoomNow(room: ActiveRoom) {
 
 function handleStoreChange(state: NameStoreState, previous: NameStoreState) {
   const room = activeRoom;
-  if (!room || isApplyingRemote) return;
+  if (!room || isApplyingRemote || state.lists === previous.lists) return;
 
   const previousListIds = new Set(previous.lists.map((list) => list.id));
   const isNewLocalList = (list: NameList) => !list.roomId && !previousListIds.has(list.id);

@@ -9,7 +9,6 @@ import { toLocalISODay } from './utils/name';
 // Mock components to isolate App logic
 vi.mock('./components/sidebar', () => ({
   NameManagementSidebar: () => <div data-testid="sidebar">Sidebar</div>,
-  MobileSidebar: () => <div data-testid="mobile-sidebar">Mobile Sidebar</div>,
 }));
 
 vi.mock('./components/wheel', () => ({
@@ -41,11 +40,7 @@ vi.mock('./components/MobileHeader', () => ({
 
 vi.mock('./hooks', () => ({
   useKeyboardShortcuts: vi.fn(),
-  useMediaQuery: () => ({
-    isSmallScreen: false,
-    isMediumScreen: false,
-    isLargeScreen: true,
-  }),
+  useMediaQuery: () => true,
 }));
 
 describe('App - Auto-Exclusion Logic', () => {

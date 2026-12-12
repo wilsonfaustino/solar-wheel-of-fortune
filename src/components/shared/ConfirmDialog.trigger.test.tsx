@@ -1,18 +1,18 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { UncontrolledConfirmDialog } from './UncontrolledConfirmDialog';
+import { ConfirmDialog } from './ConfirmDialog';
 
-describe('UncontrolledConfirmDialog', () => {
+describe('ConfirmDialog', () => {
   it('should render trigger button with children', () => {
     render(
-      <UncontrolledConfirmDialog
+      <ConfirmDialog
         title="Delete Item?"
         description="This action cannot be undone."
         onConfirm={vi.fn()}
       >
         <button type="button">Delete</button>
-      </UncontrolledConfirmDialog>
+      </ConfirmDialog>
     );
 
     expect(screen.getByRole('button', { name: 'Delete' })).toBeInTheDocument();
@@ -20,13 +20,13 @@ describe('UncontrolledConfirmDialog', () => {
 
   it('should show dialog when trigger is clicked', async () => {
     render(
-      <UncontrolledConfirmDialog
+      <ConfirmDialog
         title="Delete Item?"
         description="This action cannot be undone."
         onConfirm={vi.fn()}
       >
         <button type="button">Delete</button>
-      </UncontrolledConfirmDialog>
+      </ConfirmDialog>
     );
 
     const trigger = screen.getByRole('button', { name: 'Delete' });
@@ -38,13 +38,13 @@ describe('UncontrolledConfirmDialog', () => {
 
   it('should not render dialog initially', () => {
     const { container } = render(
-      <UncontrolledConfirmDialog
+      <ConfirmDialog
         title="Delete Item?"
         description="This action cannot be undone."
         onConfirm={vi.fn()}
       >
         <button type="button">Delete</button>
-      </UncontrolledConfirmDialog>
+      </ConfirmDialog>
     );
 
     expect(container.querySelector('[role="alertdialog"]')).not.toBeInTheDocument();
@@ -53,13 +53,9 @@ describe('UncontrolledConfirmDialog', () => {
   it('should call onConfirm when confirm button clicked', async () => {
     const onConfirm = vi.fn();
     render(
-      <UncontrolledConfirmDialog
-        title="Confirm Action"
-        description="Are you sure?"
-        onConfirm={onConfirm}
-      >
+      <ConfirmDialog title="Confirm Action" description="Are you sure?" onConfirm={onConfirm}>
         <button type="button">Trigger</button>
-      </UncontrolledConfirmDialog>
+      </ConfirmDialog>
     );
 
     const trigger = screen.getByRole('button', { name: 'Trigger' });
@@ -73,13 +69,9 @@ describe('UncontrolledConfirmDialog', () => {
 
   it('should close dialog when cancel button clicked', async () => {
     render(
-      <UncontrolledConfirmDialog
-        title="Confirm Action"
-        description="Are you sure?"
-        onConfirm={vi.fn()}
-      >
+      <ConfirmDialog title="Confirm Action" description="Are you sure?" onConfirm={vi.fn()}>
         <button type="button">Trigger</button>
-      </UncontrolledConfirmDialog>
+      </ConfirmDialog>
     );
 
     const trigger = screen.getByRole('button', { name: 'Trigger' });
@@ -95,9 +87,9 @@ describe('UncontrolledConfirmDialog', () => {
 
   it('should render danger variant styling by default', async () => {
     render(
-      <UncontrolledConfirmDialog title="Delete" description="Delete this?" onConfirm={vi.fn()}>
+      <ConfirmDialog title="Delete" description="Delete this?" onConfirm={vi.fn()}>
         <button type="button">Trigger</button>
-      </UncontrolledConfirmDialog>
+      </ConfirmDialog>
     );
 
     const trigger = screen.getByRole('button', { name: 'Trigger' });
@@ -109,14 +101,14 @@ describe('UncontrolledConfirmDialog', () => {
 
   it('should render warning variant styling', async () => {
     render(
-      <UncontrolledConfirmDialog
+      <ConfirmDialog
         title="Warning"
         description="This is a warning."
         onConfirm={vi.fn()}
         variant="warning"
       >
         <button type="button">Trigger</button>
-      </UncontrolledConfirmDialog>
+      </ConfirmDialog>
     );
 
     const trigger = screen.getByRole('button', { name: 'Trigger' });
@@ -128,14 +120,9 @@ describe('UncontrolledConfirmDialog', () => {
 
   it('should render info variant styling', async () => {
     render(
-      <UncontrolledConfirmDialog
-        title="Info"
-        description="This is info."
-        onConfirm={vi.fn()}
-        variant="info"
-      >
+      <ConfirmDialog title="Info" description="This is info." onConfirm={vi.fn()} variant="info">
         <button type="button">Trigger</button>
-      </UncontrolledConfirmDialog>
+      </ConfirmDialog>
     );
 
     const trigger = screen.getByRole('button', { name: 'Trigger' });
@@ -147,7 +134,7 @@ describe('UncontrolledConfirmDialog', () => {
 
   it('should use custom label text when provided', async () => {
     render(
-      <UncontrolledConfirmDialog
+      <ConfirmDialog
         title="Custom Confirm"
         description="Are you sure?"
         confirmLabel="Yes, Proceed"
@@ -155,7 +142,7 @@ describe('UncontrolledConfirmDialog', () => {
         onConfirm={vi.fn()}
       >
         <button type="button">Trigger</button>
-      </UncontrolledConfirmDialog>
+      </ConfirmDialog>
     );
 
     const trigger = screen.getByRole('button', { name: 'Trigger' });
@@ -167,9 +154,9 @@ describe('UncontrolledConfirmDialog', () => {
 
   it('should use default labels when not provided', async () => {
     render(
-      <UncontrolledConfirmDialog title="Confirm" description="Are you sure?" onConfirm={vi.fn()}>
+      <ConfirmDialog title="Confirm" description="Are you sure?" onConfirm={vi.fn()}>
         <button type="button">Trigger</button>
-      </UncontrolledConfirmDialog>
+      </ConfirmDialog>
     );
 
     const trigger = screen.getByRole('button', { name: 'Trigger' });
@@ -181,12 +168,12 @@ describe('UncontrolledConfirmDialog', () => {
 
   it('should render complex children as trigger', () => {
     render(
-      <UncontrolledConfirmDialog title="Delete" description="Are you sure?" onConfirm={vi.fn()}>
+      <ConfirmDialog title="Delete" description="Are you sure?" onConfirm={vi.fn()}>
         <button type="button" className="custom-class">
           <span>Delete Icon</span>
           <span>Delete Text</span>
         </button>
-      </UncontrolledConfirmDialog>
+      </ConfirmDialog>
     );
 
     expect(screen.getByText('Delete Icon')).toBeInTheDocument();
@@ -196,9 +183,9 @@ describe('UncontrolledConfirmDialog', () => {
   it('should not call onConfirm when dialog is closed via cancel', async () => {
     const onConfirm = vi.fn();
     render(
-      <UncontrolledConfirmDialog title="Confirm" description="Are you sure?" onConfirm={onConfirm}>
+      <ConfirmDialog title="Confirm" description="Are you sure?" onConfirm={onConfirm}>
         <button type="button">Trigger</button>
-      </UncontrolledConfirmDialog>
+      </ConfirmDialog>
     );
 
     const trigger = screen.getByRole('button', { name: 'Trigger' });
@@ -213,13 +200,9 @@ describe('UncontrolledConfirmDialog', () => {
   it('should close dialog after confirm is clicked', async () => {
     const onConfirm = vi.fn();
     render(
-      <UncontrolledConfirmDialog
-        title="Confirm Action"
-        description="Are you sure?"
-        onConfirm={onConfirm}
-      >
+      <ConfirmDialog title="Confirm Action" description="Are you sure?" onConfirm={onConfirm}>
         <button type="button">Trigger</button>
-      </UncontrolledConfirmDialog>
+      </ConfirmDialog>
     );
 
     const trigger = screen.getByRole('button', { name: 'Trigger' });

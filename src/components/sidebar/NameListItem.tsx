@@ -1,6 +1,7 @@
 import { Edit2, Eye, EyeOff, Hand, Trash2, UserCheck, UserX } from 'lucide-react';
-import { memo, useEffect, useRef, useState } from 'react';
+import { lazy, memo, Suspense, useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
+import { MAX_NAME_LENGTH } from '../../constants/defaults';
 import { getUnavailabilityIcon, type UnavailabilityIconId } from '../../constants/unavailability';
 import type { Name } from '../../types/name';
 import {
@@ -11,10 +12,12 @@ import {
 } from '../../utils/name';
 import { Button } from '../ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip';
-import { UnavailabilityDialog } from './UnavailabilityDialog';
 
-interface NameListItemProps {
-  name: Name;
+const UnavailabilityDialog = lazy(() =>
+  import('./UnavailabilityDialog').then((module) => ({ default: module.UnavailabilityDialog }))
+);
+
+export interface NameActions {
   onEdit: (nameId: string, newValue: string) => void;
   onDelete: (nameId: string) => void;
   onToggleExclude: (nameId: string) => void;
@@ -26,6 +29,11 @@ interface NameListItemProps {
     icon?: UnavailabilityIconId
   ) => void;
   onClearUnavailability: (nameId: string) => void;
+}
+
+interface NameListItemProps extends NameActions {
+  name: Name;
+  today?: string;
 }
 
 interface UnavailabilityButtonProps {
@@ -54,10 +62,12 @@ function UnavailabilityButton({
   );
 }
 
-function ReturnDayLabel({ name }: Readonly<{ name: Name }>) {
-  if (!name.unavailableFrom || !name.unavailableUntil || !isUnavailableToday(name)) return null;
+function ReturnDayLabel({ name, today }: Readonly<{ name: Name; today: string }>) {
+  if (!name.unavailableFrom || !name.unavailableUntil || !isUnavailableToday(name, today)) {
+    return null;
+  }
 
-  const endsToday = name.unavailableUntil === toLocalISODay(new Date());
+  const endsToday = name.unavailableUntil === today;
   const totalDays = countRangeDays(name.unavailableFrom, name.unavailableUntil);
   const returnDay = endsToday ? 'TOMORROW' : formatReturnDay(name.unavailableUntil);
   const preset = getUnavailabilityIcon(name.unavailableIcon);
@@ -83,6 +93,7 @@ function ReturnDayLabel({ name }: Readonly<{ name: Name }>) {
 
 function NameListItemComponent({
   name,
+  today = toLocalISODay(new Date()),
   onEdit,
   onDelete,
   onToggleExclude,
@@ -94,7 +105,7 @@ function NameListItemComponent({
   const [isAvailabilityOpen, setIsAvailabilityOpen] = useState(false);
   const [editValue, setEditValue] = useState(name.value);
   const inputRef = useRef<HTMLInputElement>(null);
-  const isUnavailable = isUnavailableToday(name);
+  const isUnavailable = isUnavailableToday(name, today);
 
   useEffect(() => {
     if (isEditing && inputRef.current) {
@@ -136,7 +147,7 @@ function NameListItemComponent({
             if (e.key === 'Escape') handleCancel();
           }}
           className="w-full px-2 py-1 font-mono text-sm text-text bg-black/50 border border-accent shadow-none focus:outline-none focus:shadow-accent focus:shadow-xs"
-          maxLength={100}
+          maxLength={MAX_NAME_LENGTH}
         />
       ) : (
         <div className="flex items-center justify-between">
@@ -157,7 +168,7 @@ function NameListItemComponent({
                 </span>
               )}
             </span>
-            <ReturnDayLabel name={name} />
+            <ReturnDayLabel name={name} today={today} />
           </button>
 
           <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -213,12 +224,14 @@ function NameListItemComponent({
         </div>
       )}
       {isAvailabilityOpen && (
-        <UnavailabilityDialog
-          name={name}
-          onSave={(from, until, icon) => onSetUnavailability(name.id, from, until, icon)}
-          onClear={() => onClearUnavailability(name.id)}
-          onClose={() => setIsAvailabilityOpen(false)}
-        />
+        <Suspense fallback={null}>
+          <UnavailabilityDialog
+            name={name}
+            onSave={(from, until, icon) => onSetUnavailability(name.id, from, until, icon)}
+            onClear={() => onClearUnavailability(name.id)}
+            onClose={() => setIsAvailabilityOpen(false)}
+          />
+        </Suspense>
       )}
     </div>
   );

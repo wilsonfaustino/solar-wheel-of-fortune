@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useNameStore } from '../../stores/useNameStore';
 import { pickDate } from '../../test/pickDate';
 import { EventsPanel } from './EventsPanel';
@@ -10,6 +10,7 @@ function activeEvents() {
 
 describe('EventsPanel', () => {
   afterEach(() => {
+    cleanup();
     useNameStore.setState((current) => ({
       lists: current.lists.map((list) => ({ ...list, events: [] })),
     }));

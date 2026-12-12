@@ -1,11 +1,10 @@
 import { memo, useMemo } from 'react';
-import { useShallow } from 'zustand/shallow';
 import { cn } from '@/lib/utils';
+import { useLocalDay } from '../../hooks/useLocalDay';
 import { selectActiveList, useNameStore } from '../../stores/useNameStore';
 import type { EventOverlap } from '../../types/name';
 import { getCycleDayGrid, getCycleStatus } from '../../utils/cycle';
 import { getEventOverlaps } from '../../utils/event';
-import { toLocalISODay } from '../../utils/name';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
 import { CycleDayGrid } from './CycleDayGrid';
 
@@ -133,30 +132,18 @@ function EventBandTooltipComponent({ overlap }: Readonly<{ overlap: EventOverlap
 const EventBandTooltip = memo(EventBandTooltipComponent);
 
 function CycleWidgetComponent() {
-  const { lists, activeListId } = useNameStore(
-    useShallow((state) => ({ lists: state.lists, activeListId: state.activeListId }))
-  );
-
-  const activeList = useMemo(
-    () => selectActiveList({ lists, activeListId }),
-    [lists, activeListId]
-  );
-
-  const todayISO = toLocalISODay(new Date());
-
-  const status = useMemo(
-    () => getCycleStatus(activeList?.cycles ?? [], todayISO),
-    [activeList, todayISO]
-  );
-
+  const cycles = useNameStore((state) => selectActiveList(state)?.cycles);
+  const events = useNameStore((state) => selectActiveList(state)?.events);
+  const todayISO = useLocalDay();
+  const status = useMemo(() => getCycleStatus(cycles ?? [], todayISO), [cycles, todayISO]);
+  const cycle = status?.cycle;
   const overlaps = useMemo(
-    () => (status ? getEventOverlaps(status.cycle, activeList?.events ?? []) : []),
-    [status, activeList]
+    () => (cycle ? getEventOverlaps(cycle, events ?? []) : []),
+    [cycle, events]
   );
-
   const dayGrid = useMemo(
-    () => (status ? getCycleDayGrid(status.cycle, todayISO, activeList?.events ?? []) : []),
-    [status, todayISO, activeList]
+    () => (cycle ? getCycleDayGrid(cycle, todayISO, events ?? []) : []),
+    [cycle, todayISO, events]
   );
 
   if (!status) return null;

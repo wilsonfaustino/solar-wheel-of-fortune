@@ -1,5 +1,5 @@
 import { domAnimation, LazyMotion } from 'motion/react';
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useShallow } from 'zustand/shallow';
 import { CycleWidget, EventCountdownBadge, MemorialBanner } from './components/cycle';
 import { Footer } from './components/Footer';
@@ -19,33 +19,17 @@ import { isUnavailableToday } from './utils/name';
 const instructionText = 'CLICK CENTER TO RANDOMIZE';
 
 const MobileSidebar = lazy(() =>
-  import('./components/sidebar').then((module) => ({ default: module.MobileSidebar }))
+  import('./components/sidebar/MobileSidebar').then((module) => ({ default: module.MobileSidebar }))
 );
 
 function App() {
   const wheelRef = useRef<RadialWheelRef>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  const { isSmallScreen, isMediumScreen, isLargeScreen } = useMediaQuery();
-
-  const { lists, activeListId, currentTheme } = useNameStore(
-    useShallow((state) => ({
-      lists: state.lists,
-      activeListId: state.activeListId,
-      currentTheme: state.currentTheme,
-    }))
-  );
-  const selectName = useNameStore((state) => state.selectName);
-  const toggleNameExclusion = useNameStore((state) => state.toggleNameExclusion);
-
+  const isLargeScreen = useMediaQuery('(min-width: 1024px)');
+  const currentTheme = useNameStore((state) => state.currentTheme);
+  const names = useNameStore(useShallow(selectActiveNames));
   const isMatrixTheme = currentTheme === 'matrix';
-
-  const { autoExcludeEnabled, clearSelectionAfterExclude } = useSettingsStore(
-    useShallow((state) => ({
-      autoExcludeEnabled: state.autoExcludeEnabled,
-      clearSelectionAfterExclude: state.clearSelectionAfterExclude,
-    }))
-  );
 
   useEffect(() => {
     document.documentElement.dataset.theme = currentTheme;
@@ -54,34 +38,21 @@ function App() {
       ?.setAttribute('href', buildFaviconHref(THEMES[currentTheme].colors.accent));
   }, [currentTheme]);
 
-  const names = useMemo(() => selectActiveNames({ lists, activeListId }), [lists, activeListId]);
+  const handleSelect = useCallback((name: Name) => {
+    useNameStore.getState().selectName(name.id, 'wheel');
+    showSelectionToast(name);
+    const { autoExcludeEnabled, clearSelectionAfterExclude } = useSettingsStore.getState();
+    if (!autoExcludeEnabled) return;
 
-  const handleSelect = useCallback(
-    (name: Name) => {
-      selectName(name.id, 'wheel');
-      showSelectionToast(name);
-
-      // Auto-exclude after 2 seconds (only if setting is enabled and not the last name)
-      if (autoExcludeEnabled) {
-        setTimeout(() => {
-          const selectableNames = selectActiveNames(useNameStore.getState()).filter(
-            (activeName) => !isUnavailableToday(activeName)
-          );
-
-          // Only auto-exclude if more than 1 selectable name remains
-          if (selectableNames.length > 1) {
-            toggleNameExclusion(name.id);
-
-            // Clear selection if setting is enabled
-            if (clearSelectionAfterExclude) {
-              wheelRef.current?.clearSelection();
-            }
-          }
-        }, 2000);
-      }
-    },
-    [selectName, toggleNameExclusion, autoExcludeEnabled, clearSelectionAfterExclude]
-  );
+    // Recheck eligibility after the delay so auto-exclusion keeps a selectable name.
+    setTimeout(() => {
+      const state = useNameStore.getState();
+      const selectable = selectActiveNames(state).filter((entry) => !isUnavailableToday(entry));
+      if (selectable.length <= 1) return;
+      state.toggleNameExclusion(name.id);
+      if (clearSelectionAfterExclude) wheelRef.current?.clearSelection();
+    }, 2000);
+  }, []);
 
   const handleToggleSidebar = useCallback(() => {
     setSidebarOpen((prev) => !prev);
@@ -91,17 +62,14 @@ function App() {
     setSidebarOpen(false);
   }, []);
 
-  useKeyboardShortcuts({
-    onSpinTrigger: () => wheelRef.current?.spin(),
-  });
+  const onSpinTrigger = useCallback(() => wheelRef.current?.spin(), []);
+  useKeyboardShortcuts({ onSpinTrigger });
 
   return (
     <LazyMotion features={domAnimation}>
       <div className="flex flex-col h-screen w-screen bg-background">
         {/* Mobile Header */}
-        {(isSmallScreen || isMediumScreen) && (
-          <MobileHeader onToggleSidebar={handleToggleSidebar} />
-        )}
+        {!isLargeScreen && <MobileHeader onToggleSidebar={handleToggleSidebar} />}
 
         {/* Main Content Area */}
         <div className="flex-1 flex overflow-hidden">
@@ -109,7 +77,7 @@ function App() {
           {isLargeScreen && <NameManagementSidebar />}
 
           {/* Mobile/Tablet Sidebar Drawer */}
-          {(isSmallScreen || isMediumScreen) && (
+          {!isLargeScreen && (
             <Suspense fallback={null}>
               <MobileSidebar isOpen={sidebarOpen} onClose={handleCloseSidebar}>
                 <NameManagementSidebar isMobile />

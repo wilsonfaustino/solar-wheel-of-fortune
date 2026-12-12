@@ -1,6 +1,6 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useNameStore } from '@/stores/useNameStore';
 import { clearPersistedState, renderWithStore } from '@/test/integration-helpers';
 import { sampleNames } from '@/test/test-data';
@@ -12,7 +12,37 @@ describe('NameManagementSidebar Integration Tests', () => {
   });
 
   afterEach(() => {
+    cleanup();
     clearPersistedState();
+  });
+
+  async function openTab(tab: string) {
+    await userEvent.click(screen.getByLabelText(`${tab} tab`));
+    await act(() => vi.dynamicImportSettled());
+  }
+
+  it('shows a volunteer pick in history and keeps the name when returning', async () => {
+    useNameStore.getState().addName('Dana');
+    renderWithStore(<NameManagementSidebar />);
+    await userEvent.click(screen.getByLabelText('Volunteer DANA'));
+    await openTab('History');
+    expect(await screen.findByText('VOLUNTEER')).toBeInTheDocument();
+    await openTab('Names');
+    expect(screen.getByText('DANA')).toBeInTheDocument();
+  });
+
+  it('loads the theme switcher and wheel settings together', async () => {
+    renderWithStore(<NameManagementSidebar />);
+    await openTab('Settings');
+    expect(await screen.findByText('THEME')).toBeInTheDocument();
+    expect(screen.getByText('WHEEL BEHAVIOR')).toBeInTheDocument();
+  });
+
+  it('loads both calendar editors from the cycles tab', async () => {
+    renderWithStore(<NameManagementSidebar />);
+    await openTab('Cycles');
+    expect(await screen.findByLabelText('Cycle name')).toBeInTheDocument();
+    expect(screen.getByLabelText('Event name')).toBeInTheDocument();
   });
 
   describe('Full Name Management Flow', () => {

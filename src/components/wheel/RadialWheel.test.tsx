@@ -31,10 +31,6 @@ vi.mock('motion/react', async (importOriginal) => {
   };
 });
 
-vi.mock('../../hooks/useMediaQuery', () => ({
-  useMediaQuery: vi.fn().mockReturnValue({ isSmallScreen: false, isMediumScreen: false }),
-}));
-
 const MOCK_NAMES: Name[] = [
   {
     id: '1',

@@ -151,6 +151,21 @@ describe('roomSync', () => {
     expect(useRoomStore.getState().activeRoomId).toBeNull();
   });
 
+  it('keeps the original save deadline when theme or list focus changes', async () => {
+    const { useNameStore, shareRoom } = await loadModules();
+    mocks.createRoom.mockResolvedValue({ id: ROOM_ID, version: 1, data: {} });
+    mocks.saveRoom.mockResolvedValue({ id: ROOM_ID, version: 2, data: {} });
+    const state = useNameStore.getState();
+    state.createList('Second');
+    await shareRoom();
+    state.addName('Zed');
+    await vi.advanceTimersByTimeAsync(200);
+    state.setTheme('matrix');
+    state.setActiveList(state.lists[0].id);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(mocks.saveRoom).toHaveBeenCalledTimes(1);
+  });
+
   it('saves a debounced snapshot after a local edit and announces the new version', async () => {
     const { useNameStore, shareRoom } = await loadModules();
     mocks.createRoom.mockResolvedValue({ id: ROOM_ID, version: 1, data: {} });

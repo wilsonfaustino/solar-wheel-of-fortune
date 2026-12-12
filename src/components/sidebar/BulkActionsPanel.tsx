@@ -1,6 +1,6 @@
 import { Eraser, RotateCcw } from 'lucide-react';
 import { memo } from 'react';
-import { UncontrolledConfirmDialog } from '../shared';
+import { ConfirmDialog } from '../shared';
 import { ActionButtons } from './names-list/ActionButtons';
 
 interface BulkActionsPanelProps {
@@ -27,7 +27,7 @@ function BulkActionsPanelComponent({
         CLEAR
       </ActionButtons>
 
-      <UncontrolledConfirmDialog
+      <ConfirmDialog
         title="Reset List?"
         description="This will clear all selections and exclusions. Names will remain."
         confirmLabel="Reset"
@@ -41,7 +41,7 @@ function BulkActionsPanelComponent({
           <RotateCcw className="size-4" />
           RESET
         </ActionButtons>
-      </UncontrolledConfirmDialog>
+      </ConfirmDialog>
     </div>
   );
 }
