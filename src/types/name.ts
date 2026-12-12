@@ -67,6 +67,7 @@ export interface CycleStatus {
   totalCycleWeekdays: number;
   /** Weekdays in each calendar week the cycle covers; first and last may be short. */
   weekdaysPerWeek: number[];
+  weeks: string[][];
   cooldownWeekdays: number;
   daysToCooldownStart: number;
   daysToCycleEnd: number;

@@ -3,7 +3,7 @@ import { CalendarDays } from 'lucide-react';
 import { memo, useState } from 'react';
 import { DayPicker } from 'react-day-picker';
 import { cn } from '@/lib/utils';
-import { toLocalISODay } from '../../utils/name';
+import { fromLocalISODay, toLocalISODay } from '../../utils/date';
 
 /** The year dropdown lists this many years before and after the current year. */
 const YEAR_RANGE = 5;
@@ -13,11 +13,6 @@ const TRIGGER_CLASS =
 
 const CALENDAR_CLASS =
   'font-mono text-sm text-text [color-scheme:dark] [--rdp-accent-color:var(--color-accent)] [--rdp-accent-background-color:var(--color-accent-20)] [--rdp-day-height:36px] [--rdp-day-width:36px] [--rdp-day_button-height:34px] [--rdp-day_button-width:34px] [--rdp-day_button-border-radius:0]';
-
-function fromLocalISODay(isoDay: string): Date {
-  const [year, month, day] = isoDay.split('-').map(Number);
-  return new Date(year, month - 1, day);
-}
 
 interface DatePickerProps {
   /** Local ISO day (YYYY-MM-DD), or an empty string when no day is set. */

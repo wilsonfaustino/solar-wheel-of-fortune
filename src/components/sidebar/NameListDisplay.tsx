@@ -1,37 +1,22 @@
 import { memo } from 'react';
-import type { UnavailabilityIconId } from '../../constants/unavailability';
+import { useLocalDay } from '../../hooks/useLocalDay';
 import type { Name } from '../../types/name';
 import { isUnavailableToday } from '../../utils/name';
 import { TooltipProvider } from '../ui/tooltip';
-import { NameListItem } from './NameListItem';
+import { NameListItem, type NameListItemProps } from './NameListItem';
 
-interface NameListDisplayProps {
+interface NameListDisplayProps extends Omit<NameListItemProps, 'name' | 'today'> {
   names: Name[];
-  onEdit: (nameId: string, newValue: string) => void;
-  onDelete: (nameId: string) => void;
-  onToggleExclude: (nameId: string) => void;
-  onVolunteer: (nameId: string) => void;
-  onSetUnavailability: (
-    nameId: string,
-    from: string,
-    until: string,
-    icon?: UnavailabilityIconId
-  ) => void;
-  onClearUnavailability: (nameId: string) => void;
 }
 
-function NameListDisplayComponent({
-  names,
-  onEdit,
-  onDelete,
-  onToggleExclude,
-  onVolunteer,
-  onSetUnavailability,
-  onClearUnavailability,
-}: Readonly<NameListDisplayProps>) {
+function NameListDisplayComponent({ names, ...actions }: Readonly<NameListDisplayProps>) {
+  const today = useLocalDay();
+  const renderName = (name: Name) => (
+    <NameListItem key={name.id} name={name} today={today} {...actions} />
+  );
   const activeNames = names.filter((n) => !n.isExcluded);
   const excludedNames = names.filter((n) => n.isExcluded);
-  const unavailableCount = activeNames.filter((n) => isUnavailableToday(n)).length;
+  const unavailableCount = activeNames.filter((n) => isUnavailableToday(n, today)).length;
   const countSegments = [
     `${activeNames.length - unavailableCount} ACTIVE`,
     unavailableCount > 0 && `${unavailableCount} UNAVAILABLE`,
@@ -68,18 +53,7 @@ function NameListDisplayComponent({
         </div>
 
         {/* Active Names */}
-        {activeNames.map((name) => (
-          <NameListItem
-            key={name.id}
-            name={name}
-            onEdit={onEdit}
-            onDelete={onDelete}
-            onToggleExclude={onToggleExclude}
-            onVolunteer={onVolunteer}
-            onSetUnavailability={onSetUnavailability}
-            onClearUnavailability={onClearUnavailability}
-          />
-        ))}
+        {activeNames.map(renderName)}
 
         {/* Excluded Names Section */}
         {excludedNames.length > 0 && (
@@ -87,18 +61,7 @@ function NameListDisplayComponent({
             <div className="px-4 py-2 bg-white/5 border-t border-t-white/10">
               <div className="text-xs font-mono tracking-wider text-text/40">EXCLUDED</div>
             </div>
-            {excludedNames.map((name) => (
-              <NameListItem
-                key={name.id}
-                name={name}
-                onEdit={onEdit}
-                onDelete={onDelete}
-                onToggleExclude={onToggleExclude}
-                onVolunteer={onVolunteer}
-                onSetUnavailability={onSetUnavailability}
-                onClearUnavailability={onClearUnavailability}
-              />
-            ))}
+            {excludedNames.map(renderName)}
           </>
         )}
       </div>

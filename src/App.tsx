@@ -10,7 +10,7 @@ import { GlitchText } from './components/ui/GlitchText';
 import { RadialWheel, type RadialWheelRef } from './components/wheel';
 import { THEMES } from './constants/themes';
 import { useKeyboardShortcuts, useMediaQuery } from './hooks';
-import { selectActiveNames, useNameStore } from './stores/useNameStore';
+import { selectActiveNames, selectListNames, useNameStore } from './stores/useNameStore';
 import { useSettingsStore } from './stores/useSettingsStore';
 import type { Name } from './types/name';
 import { buildFaviconHref } from './utils/favicon';
@@ -19,22 +19,16 @@ import { isUnavailableToday } from './utils/name';
 const instructionText = 'CLICK CENTER TO RANDOMIZE';
 
 const MobileSidebar = lazy(() =>
-  import('./components/sidebar').then((module) => ({ default: module.MobileSidebar }))
+  import('./components/sidebar/MobileSidebar').then((module) => ({ default: module.MobileSidebar }))
 );
 
 function App() {
   const wheelRef = useRef<RadialWheelRef>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  const { isSmallScreen, isMediumScreen, isLargeScreen } = useMediaQuery();
-
-  const { lists, activeListId, currentTheme } = useNameStore(
-    useShallow((state) => ({
-      lists: state.lists,
-      activeListId: state.activeListId,
-      currentTheme: state.currentTheme,
-    }))
-  );
+  const isDesktop = useMediaQuery('(min-width: 1024px)');
+  const listNames = useNameStore(selectListNames);
+  const currentTheme = useNameStore((state) => state.currentTheme);
   const selectName = useNameStore((state) => state.selectName);
   const toggleNameExclusion = useNameStore((state) => state.toggleNameExclusion);
 
@@ -51,10 +45,10 @@ function App() {
     document.documentElement.dataset.theme = currentTheme;
     document
       .querySelector('link[rel="icon"]')
-      ?.setAttribute('href', buildFaviconHref(THEMES[currentTheme].colors.accent));
+      ?.setAttribute('href', buildFaviconHref(THEMES[currentTheme].accent));
   }, [currentTheme]);
 
-  const names = useMemo(() => selectActiveNames({ lists, activeListId }), [lists, activeListId]);
+  const names = useMemo(() => listNames.filter((name) => !name.isExcluded), [listNames]);
 
   const handleSelect = useCallback(
     (name: Name) => {
@@ -99,17 +93,15 @@ function App() {
     <LazyMotion features={domAnimation}>
       <div className="flex flex-col h-screen w-screen bg-background">
         {/* Mobile Header */}
-        {(isSmallScreen || isMediumScreen) && (
-          <MobileHeader onToggleSidebar={handleToggleSidebar} />
-        )}
+        {!isDesktop && <MobileHeader onToggleSidebar={handleToggleSidebar} />}
 
         {/* Main Content Area */}
         <div className="flex-1 flex overflow-hidden">
           {/* Desktop Sidebar */}
-          {isLargeScreen && <NameManagementSidebar />}
+          {isDesktop && <NameManagementSidebar />}
 
           {/* Mobile/Tablet Sidebar Drawer */}
-          {(isSmallScreen || isMediumScreen) && (
+          {!isDesktop && (
             <Suspense fallback={null}>
               <MobileSidebar isOpen={sidebarOpen} onClose={handleCloseSidebar}>
                 <NameManagementSidebar isMobile />

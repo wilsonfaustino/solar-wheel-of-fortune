@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { sampleNames } from '../../test/test-data';
-import { toLocalISODay } from '../../utils/name';
+import { toLocalISODay } from '../../utils/date';
+
 import { NameListDisplay } from './NameListDisplay';
 
 const handlers = {

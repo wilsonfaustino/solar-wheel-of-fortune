@@ -4,6 +4,7 @@ import { memo, useCallback, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { MAX_NAME_LENGTH } from '../../constants/defaults';
 import { filterValidNames } from '../../utils/name';
+import { Modal } from '../shared/Modal';
 import { Button } from '../ui/button';
 
 interface AddNameFormProps {
@@ -108,51 +109,40 @@ function AddNameFormComponent({ onAddName, onBulkImport }: Readonly<AddNameFormP
 
       {/* Bulk Import Modal */}
       {showBulkImport && (
-        <Dialog.Root
-          open
-          onOpenChange={() => {
+        <Modal
+          wide
+          title="BULK IMPORT"
+          description="Paste names, one per line."
+          onClose={() => {
             setShowBulkImport(false);
             setBulkText('');
             setError('');
           }}
         >
-          <Dialog.Portal>
-            <Dialog.Overlay className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50" />
-            <Dialog.Content className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 p-6 max-w-lg w-full bg-black border border-border-light z-50 focus:outline-none">
-              <Dialog.Title className="font-mono text-lg mb-4 tracking-wider text-accent">
-                BULK IMPORT
-              </Dialog.Title>
-              <textarea
-                value={bulkText}
-                onChange={(e) => setBulkText(e.target.value)}
-                placeholder="Paste names (one per line)"
-                className="w-full h-64 px-3 py-2 font-mono text-sm text-text border border-border-light bg-black/50 shadow-none focus:shadow-xs focus:shadow-accent focus:outline-none placeholder:text-white/30 resize-none"
-              />
-              <div className="flex gap-2 mt-4">
-                <Button
-                  type="button"
-                  onClick={handleBulkImport}
-                  disabled={bulkText.trim().length === 0}
-                  variant="tech"
-                  size="tech-default"
-                  className="flex-1 text-sm"
-                >
-                  IMPORT
-                </Button>
-                <Dialog.Close asChild>
-                  <Button
-                    type="button"
-                    variant="tech-outline"
-                    size="tech-default"
-                    className="text-sm"
-                  >
-                    CANCEL
-                  </Button>
-                </Dialog.Close>
-              </div>
-            </Dialog.Content>
-          </Dialog.Portal>
-        </Dialog.Root>
+          <textarea
+            value={bulkText}
+            onChange={(e) => setBulkText(e.target.value)}
+            placeholder="Paste names (one per line)"
+            className="w-full h-64 px-3 py-2 font-mono text-sm text-text border border-border-light bg-black/50 shadow-none focus:shadow-xs focus:shadow-accent focus:outline-none placeholder:text-white/30 resize-none"
+          />
+          <div className="flex gap-2 mt-4">
+            <Button
+              type="button"
+              onClick={handleBulkImport}
+              disabled={bulkText.trim().length === 0}
+              variant="tech"
+              size="tech-default"
+              className="flex-1 text-sm"
+            >
+              IMPORT
+            </Button>
+            <Dialog.Close asChild>
+              <Button type="button" variant="tech-outline" size="tech-default" className="text-sm">
+                CANCEL
+              </Button>
+            </Dialog.Close>
+          </div>
+        </Modal>
       )}
     </div>
   );

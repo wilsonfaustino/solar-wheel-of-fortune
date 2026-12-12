@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 import { selectActiveList } from '../../stores/useNameStore';
 import type { NameList } from '../../types/name';
 import { ConfirmDialog } from '../shared';
+import { Modal } from '../shared/Modal';
 import { Button } from '../ui/button';
 
 interface ListSelectorProps {
@@ -216,51 +217,45 @@ function ListSelectorComponent({
       </DropdownMenu.Portal>
 
       {createTitle !== null && (
-        <Dialog.Root open onOpenChange={() => setCreateTitle(null)}>
-          <Dialog.Portal>
-            <Dialog.Overlay className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50" />
-            <Dialog.Content className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 p-6 max-w-sm w-full bg-black border border-border-light z-50 focus:outline-none">
-              <Dialog.Title className="font-mono text-lg mb-2 tracking-wider text-accent">
-                CREATE NEW LIST
-              </Dialog.Title>
-              <Dialog.Description className="font-mono text-xs mb-4 text-text/50">
-                Name the list you want to add.
-              </Dialog.Description>
-              <form onSubmit={handleCreateSubmit}>
-                <input
-                  type="text"
-                  value={createTitle}
-                  onChange={(e) => setCreateTitle(e.target.value)}
-                  placeholder="Enter list name..."
-                  aria-label="List name"
-                  maxLength={100}
-                  className="w-full px-3 py-3 h-11 font-mono text-sm text-text bg-black/50 border border-border-light shadow-none focus:shadow-xs focus:shadow-accent focus:outline-none placeholder:text-white/30"
-                />
-                <div className="flex gap-2 mt-4">
-                  <Button
-                    type="submit"
-                    disabled={createTitle.trim().length === 0}
-                    variant="tech"
-                    size="tech-default"
-                    className="flex-1 text-sm"
-                  >
-                    CREATE
-                  </Button>
-                  <Dialog.Close asChild>
-                    <Button
-                      type="button"
-                      variant="tech-outline"
-                      size="tech-default"
-                      className="text-sm"
-                    >
-                      CANCEL
-                    </Button>
-                  </Dialog.Close>
-                </div>
-              </form>
-            </Dialog.Content>
-          </Dialog.Portal>
-        </Dialog.Root>
+        <Modal
+          title="CREATE NEW LIST"
+          showDescription
+          description="Name the list you want to add."
+          onClose={() => setCreateTitle(null)}
+        >
+          <form onSubmit={handleCreateSubmit}>
+            <input
+              type="text"
+              value={createTitle}
+              onChange={(e) => setCreateTitle(e.target.value)}
+              placeholder="Enter list name..."
+              aria-label="List name"
+              maxLength={100}
+              className="w-full px-3 py-3 h-11 font-mono text-sm text-text bg-black/50 border border-border-light shadow-none focus:shadow-xs focus:shadow-accent focus:outline-none placeholder:text-white/30"
+            />
+            <div className="flex gap-2 mt-4">
+              <Button
+                type="submit"
+                disabled={createTitle.trim().length === 0}
+                variant="tech"
+                size="tech-default"
+                className="flex-1 text-sm"
+              >
+                CREATE
+              </Button>
+              <Dialog.Close asChild>
+                <Button
+                  type="button"
+                  variant="tech-outline"
+                  size="tech-default"
+                  className="text-sm"
+                >
+                  CANCEL
+                </Button>
+              </Dialog.Close>
+            </div>
+          </form>
+        </Modal>
       )}
 
       <ConfirmDialog

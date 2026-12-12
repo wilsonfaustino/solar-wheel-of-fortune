@@ -1,68 +1,60 @@
-import { memo, useCallback, useMemo, useState } from 'react';
-import { useShallow } from 'zustand/shallow';
+import { lazy, memo, Suspense, useCallback, useMemo, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { selectActiveList, useNameStore } from '../../stores/useNameStore';
 import { AddNameForm } from './AddNameForm';
 import { BulkActionsPanel } from './BulkActionsPanel';
-import { CyclesPanel } from './CyclesPanel';
-import { EventsPanel } from './EventsPanel';
-import { HistoryPanel } from './HistoryPanel';
 import { ListSelector } from './ListSelector';
 import { LiveRoomActions } from './LiveRoomActions';
 import { NameListDisplay } from './NameListDisplay';
-import { SettingsPanel } from './SettingsPanel';
 import { ShareListActions } from './ShareListActions';
 import { TabSelectionButton } from './TabSelectionButton';
-import { ThemeSwitcher } from './ThemeSwitcher';
+
+const CyclesPanel = lazy(() => import('./CyclesPanel').then((m) => ({ default: m.CyclesPanel })));
+const EventsPanel = lazy(() => import('./EventsPanel').then((m) => ({ default: m.EventsPanel })));
+const HistoryPanel = lazy(() =>
+  import('./HistoryPanel').then((m) => ({ default: m.HistoryPanel }))
+);
+const SettingsPanel = lazy(() =>
+  import('./SettingsPanel').then((m) => ({ default: m.SettingsPanel }))
+);
+const ThemeSwitcher = lazy(() =>
+  import('./ThemeSwitcher').then((m) => ({ default: m.ThemeSwitcher }))
+);
+
+const tabs = ['Names', 'History', 'Cycles', 'Settings'] as const;
 
 interface NameManagementSidebarProps {
   className?: string;
   isMobile?: boolean;
 }
 
-function NameManagementSidebarComponent({
-  className = '',
-  isMobile = false,
-}: Readonly<NameManagementSidebarProps>) {
-  const [activeTab, setActiveTab] = useState<'names' | 'history' | 'cycles' | 'settings'>('names');
+function NamesPanel() {
+  const lists = useNameStore((state) => state.lists);
+  const activeListId = useNameStore((state) => state.activeListId);
+  const {
+    addName,
+    updateName,
+    deleteName,
+    toggleNameExclusion,
+    setActiveList,
+    createList,
+    deleteList,
+    updateListTitle,
+    clearSelections,
+    resetList,
+    bulkAddNames,
+    selectName,
+    setUnavailability,
+    clearUnavailability,
+  } = useNameStore.getState();
 
-  // Select store state
-  const { lists, activeListId } = useNameStore(
-    useShallow((state) => ({
-      lists: state.lists,
-      activeListId: state.activeListId,
-    }))
-  );
-
-  // Select store actions
-  const addName = useNameStore((state) => state.addName);
-  const updateName = useNameStore((state) => state.updateName);
-  const deleteName = useNameStore((state) => state.deleteName);
-  const toggleNameExclusion = useNameStore((state) => state.toggleNameExclusion);
-  const setActiveList = useNameStore((state) => state.setActiveList);
-  const createList = useNameStore((state) => state.createList);
-  const deleteList = useNameStore((state) => state.deleteList);
-  const updateListTitle = useNameStore((state) => state.updateListTitle);
-  const clearSelections = useNameStore((state) => state.clearSelections);
-  const resetList = useNameStore((state) => state.resetList);
-  const bulkAddNames = useNameStore((state) => state.bulkAddNames);
-  const selectName = useNameStore((state) => state.selectName);
-  const setUnavailability = useNameStore((state) => state.setUnavailability);
-  const clearUnavailability = useNameStore((state) => state.clearUnavailability);
-
-  // Get active list
-  const activeList = useMemo(
-    () => selectActiveList({ lists, activeListId }),
-    [lists, activeListId]
-  );
-
-  // Check if list has selections
+  const activeList = selectActiveList({ lists, activeListId });
+  const names = activeList?.names;
   const hasSelections = useMemo(
-    () => activeList?.names.some((name) => name.selectionCount > 0) || false,
-    [activeList]
+    () => names?.some((name) => name.selectionCount > 0) ?? false,
+    [names]
   );
 
-  // Callbacks
   const handleEditName = useCallback(
     (nameId: string, newValue: string) => {
       updateName(nameId, { value: newValue.toUpperCase() });
@@ -78,6 +70,53 @@ function NameManagementSidebarComponent({
   );
 
   return (
+    <div className="flex flex-col flex-1 min-h-0">
+      {/* List Selector */}
+      <ListSelector
+        lists={lists}
+        activeListId={activeListId}
+        onSelectList={setActiveList}
+        onCreateList={createList}
+        onDeleteList={deleteList}
+        onRenameList={updateListTitle}
+      />
+
+      {/* Add Name Form */}
+      <AddNameForm onAddName={addName} onBulkImport={bulkAddNames} />
+
+      {/* Name List Display */}
+      <NameListDisplay
+        names={names ?? []}
+        onEdit={handleEditName}
+        onDelete={deleteName}
+        onToggleExclude={toggleNameExclusion}
+        onVolunteer={handleVolunteer}
+        onSetUnavailability={setUnavailability}
+        onClearUnavailability={clearUnavailability}
+      />
+
+      {/* Bulk Actions */}
+      <BulkActionsPanel
+        hasNames={!!activeList && activeList.names.length > 0}
+        hasSelections={hasSelections}
+        onClearSelections={clearSelections}
+        onResetList={resetList}
+      />
+
+      <ShareListActions activeList={activeList} />
+
+      <LiveRoomActions />
+    </div>
+  );
+}
+
+function NameManagementSidebarComponent({
+  className = '',
+  isMobile = false,
+}: Readonly<NameManagementSidebarProps>) {
+  const [activeTab, setActiveTab] = useState<(typeof tabs)[number]>('Names');
+
+  return (
     <div
       className={cn(
         'w-80 border-r flex flex-col bg-black/90 border-r-border-light',
@@ -87,99 +126,44 @@ function NameManagementSidebarComponent({
     >
       {/* Tab Navigation */}
       <div className="flex border-b border-b-border-light">
-        <TabSelectionButton
-          aria-label="Names tab"
-          isActiveTab={activeTab === 'names'}
-          onSelectTab={() => setActiveTab('names')}
-        >
-          Names
-        </TabSelectionButton>
-        <TabSelectionButton
-          aria-label="History tab"
-          isActiveTab={activeTab === 'history'}
-          onSelectTab={() => setActiveTab('history')}
-        >
-          History
-        </TabSelectionButton>
-        <TabSelectionButton
-          aria-label="Cycles tab"
-          isActiveTab={activeTab === 'cycles'}
-          onSelectTab={() => setActiveTab('cycles')}
-        >
-          Cycles
-        </TabSelectionButton>
-        <TabSelectionButton
-          aria-label="Settings tab"
-          isActiveTab={activeTab === 'settings'}
-          onSelectTab={() => setActiveTab('settings')}
-        >
-          Settings
-        </TabSelectionButton>
+        {tabs.map((tab) => (
+          <TabSelectionButton
+            key={tab}
+            aria-label={`${tab} tab`}
+            isActiveTab={activeTab === tab}
+            onSelectTab={() => setActiveTab(tab)}
+          >
+            {tab}
+          </TabSelectionButton>
+        ))}
       </div>
 
       {/* Names Tab Content */}
-      {activeTab === 'names' && (
-        <div className="flex flex-col flex-1 min-h-0">
-          {/* List Selector */}
-          <ListSelector
-            lists={lists}
-            activeListId={activeListId}
-            onSelectList={setActiveList}
-            onCreateList={createList}
-            onDeleteList={deleteList}
-            onRenameList={updateListTitle}
-          />
+      {activeTab === 'Names' && <NamesPanel />}
 
-          {/* Add Name Form */}
-          <AddNameForm onAddName={addName} onBulkImport={bulkAddNames} />
+      <Suspense fallback={<output>Loading…</output>}>
+        {activeTab === 'History' && (
+          <div className="flex flex-col flex-1 min-h-0">
+            <HistoryPanel />
+          </div>
+        )}
 
-          {/* Name List Display */}
-          <NameListDisplay
-            names={activeList?.names || []}
-            onEdit={handleEditName}
-            onDelete={deleteName}
-            onToggleExclude={toggleNameExclusion}
-            onVolunteer={handleVolunteer}
-            onSetUnavailability={setUnavailability}
-            onClearUnavailability={clearUnavailability}
-          />
+        {/* Cycles Tab Content */}
+        {activeTab === 'Cycles' && (
+          <div className="flex flex-col flex-1 min-h-0 overflow-y-auto">
+            <CyclesPanel />
+            <EventsPanel />
+          </div>
+        )}
 
-          {/* Bulk Actions */}
-          <BulkActionsPanel
-            hasNames={!!activeList && activeList.names.length > 0}
-            hasSelections={hasSelections}
-            onClearSelections={clearSelections}
-            onResetList={resetList}
-          />
-
-          <ShareListActions activeList={activeList} />
-
-          <LiveRoomActions />
-        </div>
-      )}
-
-      {/* History Tab Content */}
-      {activeTab === 'history' && (
-        <div className="flex flex-col flex-1 min-h-0">
-          <HistoryPanel />
-        </div>
-      )}
-
-      {/* Cycles Tab Content */}
-      {activeTab === 'cycles' && (
-        <div className="flex flex-col flex-1 min-h-0 overflow-y-auto">
-          <CyclesPanel />
-          <EventsPanel />
-        </div>
-      )}
-
-      {/* Settings Tab Content */}
-      {activeTab === 'settings' && (
-        <div className="flex flex-col flex-1 min-h-0">
-          <ThemeSwitcher />
-          <SettingsPanel />
-        </div>
-      )}
+        {/* Settings Tab Content */}
+        {activeTab === 'Settings' && (
+          <div className="flex flex-col flex-1 min-h-0">
+            <ThemeSwitcher />
+            <SettingsPanel />
+          </div>
+        )}
+      </Suspense>
     </div>
   );
 }

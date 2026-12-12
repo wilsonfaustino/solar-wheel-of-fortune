@@ -1,6 +1,5 @@
 import type { Cycle } from '../types/name';
 import {
-  formatShortDay,
   getCooldownRange,
   getCycleDayGrid,
   getCycleStatus,
@@ -8,6 +7,7 @@ import {
   isWeekday,
   weekdaysBetween,
 } from './cycle';
+import { formatShortDay } from './date';
 
 /** Whole cycle: AUG 11 -> OCT 2, last 2 weeks (SEP 21 -> OCT 2) are cooldown. */
 const cycle: Cycle = {

@@ -2,7 +2,7 @@ import { Download, Trash2 } from 'lucide-react';
 import { memo, useCallback, useMemo, useState } from 'react';
 import { selectActiveHistory, useNameStore } from '../../stores/useNameStore';
 import type { SelectionRecord } from '../../types/name';
-import { UncontrolledConfirmDialog } from '../shared';
+import { ConfirmDialog } from '../shared';
 import { Button } from '../ui/button';
 import { ExportModal } from './ExportModal';
 import { HistoryItem } from './HistoryItem';
@@ -80,7 +80,7 @@ function HistoryPanelComponent() {
               <Download className="size-4" />
               Export
             </Button>
-            <UncontrolledConfirmDialog
+            <ConfirmDialog
               title="Clear List History?"
               description="This will permanently delete the selection history of the active list. Other lists keep their history. This action cannot be undone."
               confirmLabel="Clear History"
@@ -97,7 +97,7 @@ function HistoryPanelComponent() {
                 <Trash2 className="size-4" />
                 Clear
               </Button>
-            </UncontrolledConfirmDialog>
+            </ConfirmDialog>
           </div>
         </>
       )}

@@ -1,15 +1,29 @@
 import { mockInitialState } from '@/test/test-data';
-import { isUnavailableToday, toLocalISODay } from '@/utils/name';
+import { toLocalISODay } from '@/utils/date';
+import { isUnavailableToday } from '@/utils/name';
 import {
+  selectActiveCycles,
+  selectActiveEvents,
   selectActiveHistory,
   selectActiveList,
   selectActiveNames,
+  selectListNames,
   useNameStore,
 } from './useNameStore';
 
 describe('useNameStore', () => {
   beforeEach(() => {
     useNameStore.setState(mockInitialState);
+  });
+
+  it('keeps calendar references stable after a name edit and names stable after a calendar edit', () => {
+    const before = useNameStore.getState();
+    before.addName('Zed');
+    const after = useNameStore.getState();
+    expect(selectActiveCycles(after)).toBe(selectActiveCycles(before));
+    expect(selectActiveEvents(after)).toBe(selectActiveEvents(before));
+    after.addEvent({ name: 'Launch', start: '2026-09-10', end: '2026-09-11' });
+    expect(selectListNames(useNameStore.getState())).toBe(selectListNames(after));
   });
 
   describe('addName', () => {

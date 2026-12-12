@@ -4,7 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { pickDate } from '../../test/pickDate';
 import { sampleNames } from '../../test/test-data';
 import type { Name } from '../../types/name';
-import { toLocalISODay } from '../../utils/name';
+import { toLocalISODay } from '../../utils/date';
+
 import { UnavailabilityDialog } from './UnavailabilityDialog';
 
 const today = toLocalISODay(new Date());

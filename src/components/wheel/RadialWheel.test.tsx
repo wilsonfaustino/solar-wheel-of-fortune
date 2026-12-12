@@ -4,7 +4,8 @@ import { m, useReducedMotion } from 'motion/react';
 import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { Name } from '../../types/name';
-import { toLocalISODay } from '../../utils/name';
+import { toLocalISODay } from '../../utils/date';
+
 import { RadialWheel, type RadialWheelRef } from './RadialWheel';
 
 vi.mock('motion/react', async (importOriginal) => {

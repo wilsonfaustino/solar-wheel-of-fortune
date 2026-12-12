@@ -4,7 +4,7 @@ import App from './App';
 import { useNameStore } from './stores/useNameStore';
 import { useSettingsStore } from './stores/useSettingsStore';
 import type { Name } from './types/name';
-import { toLocalISODay } from './utils/name';
+import { toLocalISODay } from './utils/date';
 
 // Mock components to isolate App logic
 vi.mock('./components/sidebar', () => ({
@@ -41,11 +41,7 @@ vi.mock('./components/MobileHeader', () => ({
 
 vi.mock('./hooks', () => ({
   useKeyboardShortcuts: vi.fn(),
-  useMediaQuery: () => ({
-    isSmallScreen: false,
-    isMediumScreen: false,
-    isLargeScreen: true,
-  }),
+  useMediaQuery: () => true,
 }));
 
 describe('App - Auto-Exclusion Logic', () => {

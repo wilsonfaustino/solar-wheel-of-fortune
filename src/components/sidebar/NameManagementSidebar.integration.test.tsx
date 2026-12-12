@@ -1,3 +1,5 @@
+// Load the calendar dependency during test collection so its transform is outside UI waits.
+import '../ui/date-picker';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -13,6 +15,21 @@ describe('NameManagementSidebar Integration Tests', () => {
 
   afterEach(() => {
     clearPersistedState();
+  });
+
+  it('loads secondary tabs on demand and returns to the names list', async () => {
+    renderWithStore(<NameManagementSidebar />);
+    const user = userEvent.setup();
+    await user.click(screen.getByLabelText('History tab'));
+    expect(await screen.findByRole('heading', { name: 'History' })).toBeInTheDocument();
+    await user.click(screen.getByLabelText('Cycles tab'));
+    expect(await screen.findByLabelText('Cycle name')).toBeInTheDocument();
+    expect(await screen.findByLabelText('Event name')).toBeInTheDocument();
+    await user.click(screen.getByLabelText('Settings tab'));
+    expect(await screen.findByText('AUDIO')).toBeInTheDocument();
+    expect(await screen.findByText('Matrix Green')).toBeInTheDocument();
+    await user.click(screen.getByLabelText('Names tab'));
+    expect(screen.getByText('BULK IMPORT')).toBeInTheDocument();
   });
 
   describe('Full Name Management Flow', () => {

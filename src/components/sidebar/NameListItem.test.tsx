@@ -1,9 +1,12 @@
+// Load the calendar dependency during test collection so its transform is outside UI waits.
+import '../ui/date-picker';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { Name } from '../../types/name';
-import { formatReturnDay, toLocalISODay } from '../../utils/name';
+import { toLocalISODay } from '../../utils/date';
+import { formatReturnDay } from '../../utils/name';
 import { TooltipProvider } from '../ui/tooltip';
 import { NameListItem as NameListItemWithoutProvider } from './NameListItem';
 
@@ -68,7 +71,9 @@ describe('NameListItem', () => {
 
       await user.click(screen.getByRole('button', { name: /set availability for alice/i }));
 
-      expect(screen.getByRole('dialog', { name: /alice availability/i })).toBeInTheDocument();
+      expect(
+        await screen.findByRole('dialog', { name: /alice availability/i })
+      ).toBeInTheDocument();
     });
 
     it('should call onSetUnavailability with the name id and range', async () => {
@@ -77,7 +82,7 @@ describe('NameListItem', () => {
       render(<NameListItem {...defaultProps} onSetUnavailability={onSetUnavailability} />);
 
       await user.click(screen.getByRole('button', { name: /set availability for alice/i }));
-      await user.click(screen.getByRole('button', { name: /today only/i }));
+      await user.click(await screen.findByRole('button', { name: /today only/i }));
 
       expect(onSetUnavailability).toHaveBeenCalledWith(mockName.id, today, today, undefined);
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -95,7 +100,7 @@ describe('NameListItem', () => {
       );
 
       await user.click(screen.getByRole('button', { name: /set availability for alice/i }));
-      await user.click(screen.getByRole('button', { name: /mark available/i }));
+      await user.click(await screen.findByRole('button', { name: /mark available/i }));
 
       expect(onClearUnavailability).toHaveBeenCalledWith(mockName.id);
     });

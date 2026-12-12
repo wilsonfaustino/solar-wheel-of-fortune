@@ -1,5 +1,6 @@
 import type { Cycle, EventCountdown, EventOverlap, SpecialEvent } from '../types/name';
-import { daysBetween, isWeekday, weekdaysBetween } from './cycle';
+import { isWeekday, weekdaysBetween } from './cycle';
+import { daysBetween } from './date';
 
 /** Active event wins over upcoming ones; otherwise the nearest future event. */
 export function getEventCountdown(events: SpecialEvent[], todayISO: string): EventCountdown | null {

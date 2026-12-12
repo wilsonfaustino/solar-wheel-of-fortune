@@ -1,39 +1,5 @@
 import type { Cycle, CycleStatus, SpecialEvent } from '../types/name';
-
-const MS_PER_DAY = 86_400_000;
-
-const MONTH_LABELS = [
-  'JAN',
-  'FEB',
-  'MAR',
-  'APR',
-  'MAY',
-  'JUN',
-  'JUL',
-  'AUG',
-  'SEP',
-  'OCT',
-  'NOV',
-  'DEC',
-];
-
-export function toISODay(date: Date): string {
-  return date.toISOString().slice(0, 10);
-}
-
-export function daysBetween(fromISO: string, toISO: string): number {
-  return Math.round((Date.parse(toISO) - Date.parse(fromISO)) / MS_PER_DAY);
-}
-
-export function addDays(isoDay: string, days: number): string {
-  return toISODay(new Date(Date.parse(isoDay) + days * MS_PER_DAY));
-}
-
-/** Compact label for narrow surfaces: 2026-08-11 -> AUG 11. */
-export function formatShortDay(isoDay: string): string {
-  const [, month, day] = isoDay.split('-');
-  return `${MONTH_LABELS[Number(month) - 1]} ${Number(day)}`;
-}
+import { addDays, daysBetween, MS_PER_DAY, toISODay } from './date';
 
 /** Cooldown is the last cooldownWeeks of the cycle, ending on the cycle end date. */
 export function getCooldownRange(cycle: Cycle): { start: string; end: string } {
@@ -48,29 +14,15 @@ export function isWeekday(isoDay: string): boolean {
   return weekday >= 1 && weekday <= 5;
 }
 
-/** The Monday that opens the calendar week holding this day. */
-function mondayOf(isoDay: string): string {
-  const daysSinceMonday = (new Date(Date.parse(isoDay)).getUTCDay() + 6) % 7;
-  return toISODay(new Date(Date.parse(isoDay) - daysSinceMonday * MS_PER_DAY));
-}
-
-/** The cycle's weekdays grouped by calendar week (Mon-Fri), in order. */
 function weekdaysByCalendarWeek(cycle: Cycle): string[][] {
   const weeks: string[][] = [];
-  let currentMonday = '';
-  let currentWeek: string[] = [];
-
-  for (let ms = Date.parse(cycle.start); ms <= Date.parse(cycle.end); ms += MS_PER_DAY) {
-    const isoDay = toISODay(new Date(ms));
-    if (!isWeekday(isoDay)) continue;
-
-    const monday = mondayOf(isoDay);
-    if (monday !== currentMonday) {
-      currentMonday = monday;
-      currentWeek = [];
-      weeks.push(currentWeek);
-    }
-    currentWeek.push(isoDay);
+  const end = Date.parse(cycle.end);
+  for (let ms = Date.parse(cycle.start); ms <= end; ms += MS_PER_DAY) {
+    const day = new Date(ms);
+    const weekday = day.getUTCDay();
+    if (weekday === 0 || weekday === 6) continue;
+    if (weekday === 1 || weeks.length === 0) weeks.push([]);
+    weeks.at(-1)?.push(toISODay(day));
   }
   return weeks;
 }
@@ -80,8 +32,8 @@ function weekdaysByCalendarWeek(cycle: Cycle): string[][] {
  * running five weekdays from the start date, so no block steps over a weekend.
  * A cycle opening or closing mid-week gives a short first or last entry.
  */
-export function getWeekdaysPerWeek(cycle: Cycle): number[] {
-  return weekdaysByCalendarWeek(cycle).map((week) => week.length);
+export function getWeekdaysPerWeek(cycle: Cycle, weeks = weekdaysByCalendarWeek(cycle)): number[] {
+  return weeks.map((week) => week.length);
 }
 
 export type CycleDayProgress = 'done' | 'today' | 'upcoming';
@@ -104,12 +56,13 @@ function toProgress(isoDay: string, todayISO: string): CycleDayProgress {
 export function getCycleDayGrid(
   cycle: Cycle,
   todayISO: string,
-  events: SpecialEvent[]
+  events: SpecialEvent[],
+  weeks = weekdaysByCalendarWeek(cycle)
 ): (CycleGridDay | null)[][] {
   // A zero-week cooldown starts the day after the cycle ends, so no cycle day is flagged.
   const cooldownStart = getCooldownRange(cycle).start;
 
-  return weekdaysByCalendarWeek(cycle).map((week) => {
+  return weeks.map((week) => {
     const slots: (CycleGridDay | null)[] = [null, null, null, null, null];
     for (const isoDay of week) {
       const overlapping = events.filter((event) => event.start <= isoDay && isoDay <= event.end);
@@ -117,7 +70,7 @@ export function getCycleDayGrid(
       if (overlapping.some((event) => event.isHoliday)) eventKind = 'holiday';
       else if (overlapping.length > 0) eventKind = 'event';
 
-      slots[daysBetween(mondayOf(isoDay), isoDay)] = {
+      slots[new Date(isoDay).getUTCDay() - 1] = {
         isoDay,
         progress: toProgress(isoDay, todayISO),
         isCooldown: isoDay >= cooldownStart,
@@ -141,9 +94,9 @@ function weekIndexOf(weekdaysPerWeek: number[], weekdayOfCycle: number): number 
 
 /** Inclusive Mon-Fri count. Weekends carry no cycle capacity, so they take no room on the axis. */
 export function weekdaysBetween(fromISO: string, toISO: string): number {
-  // Day-by-day walk; cycles span weeks, so a closed form would only add risk here.
+  const end = Date.parse(toISO);
   let count = 0;
-  for (let ms = Date.parse(fromISO); ms <= Date.parse(toISO); ms += MS_PER_DAY) {
+  for (let ms = Date.parse(fromISO); ms <= end; ms += MS_PER_DAY) {
     const weekday = new Date(ms).getUTCDay();
     if (weekday >= 1 && weekday <= 5) count += 1;
   }
@@ -155,8 +108,9 @@ function buildStatus(
   todayISO: string,
   upcoming: Cycle | undefined
 ): CycleStatus | null {
-  const weekdaysPerWeek = getWeekdaysPerWeek(cycle);
-  const totalCycleWeekdays = weekdaysBetween(cycle.start, cycle.end);
+  const weeks = weekdaysByCalendarWeek(cycle);
+  const weekdaysPerWeek = getWeekdaysPerWeek(cycle, weeks);
+  const totalCycleWeekdays = weekdaysPerWeek.reduce((sum, days) => sum + days, 0);
   // A cycle made only of weekend days holds no working time, so it has no position to report.
   if (totalCycleWeekdays === 0) return null;
 
@@ -176,6 +130,7 @@ function buildStatus(
     percentComplete: Math.round((weekdayOfCycle / totalCycleWeekdays) * 100),
     weekOfCycle: weekIndexOf(weekdaysPerWeek, weekdayOfCycle),
     totalCycleWeeks: weekdaysPerWeek.length,
+    weeks,
     weekdaysPerWeek,
     weekdayOfCycle,
     totalCycleWeekdays,

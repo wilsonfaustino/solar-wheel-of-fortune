@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { useNameStore } from '../../stores/useNameStore';
 import type { SpecialEvent } from '../../types/name';
 import { EventCountdownBadge } from './EventCountdownBadge';
@@ -26,6 +26,17 @@ describe('EventCountdownBadge', () => {
     const { container } = render(<EventCountdownBadge />);
 
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it('updates at local midnight without waiting for a store edit', () => {
+    vi.setSystemTime(new Date(2026, 8, 2, 23, 59, 59));
+    seedEvents([{ id: 'e1', name: 'Launch', start: '2026-09-03', end: '2026-09-03' }]);
+    render(<EventCountdownBadge />);
+    expect(screen.getByText('IN 1 DAY')).toBeInTheDocument();
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(screen.getByText('HAPPENING NOW')).toBeInTheDocument();
   });
 
   it('counts down to the nearest upcoming event', () => {

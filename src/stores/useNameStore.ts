@@ -13,16 +13,13 @@ import type {
   SpecialEvent,
 } from '../types/name';
 import type { Theme } from '../types/theme';
+import { mergeSharedList } from '../utils/mergeSharedList';
 import { filterValidNames, isUnavailableToday } from '../utils/name';
 import type { ParsedSharedList } from '../utils/shareList';
 
-function generateId(): string {
-  return crypto.randomUUID();
-}
-
 function createName(value: string): Name {
   return {
-    id: generateId(),
+    id: crypto.randomUUID(),
     value,
     weight: 1.0,
     createdAt: new Date(),
@@ -33,20 +30,9 @@ function createName(value: string): Name {
   };
 }
 
-function createDefaultList(): NameList {
-  return {
-    id: generateId(),
-    title: 'Default List',
-    names: DEFAULT_NAMES.map(createName),
-    history: [],
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  };
-}
-
 function createEmptyList(title: string, description?: string): NameList {
   return {
-    id: generateId(),
+    id: crypto.randomUUID(),
     title,
     description,
     names: [],
@@ -83,7 +69,25 @@ function migrateToPerListHistory(persisted: Record<string, unknown>): Record<str
   };
 }
 
-const initialList = createDefaultList();
+const initialList = { ...createEmptyList('Default List'), names: DEFAULT_NAMES.map(createName) };
+const NO_NAMES: Name[] = [];
+const NO_CYCLES: Cycle[] = [];
+const NO_EVENTS: SpecialEvent[] = [];
+
+function compareStart(a: Cycle | SpecialEvent, b: Cycle | SpecialEvent) {
+  return a.start.localeCompare(b.start);
+}
+
+function clearSelection(name: Name) {
+  name.lastSelectedAt = null;
+  name.selectionCount = 0;
+}
+
+function clearRange(name: Name) {
+  name.unavailableFrom = undefined;
+  name.unavailableUntil = undefined;
+  name.unavailableIcon = undefined;
+}
 
 interface NameState {
   lists: NameList[];
@@ -127,376 +131,226 @@ type NameStore = NameState & NameActions;
 
 export const useNameStore = create<NameStore>()(
   persist(
-    immer((set) => ({
-      lists: [initialList],
-      activeListId: initialList.id,
-      currentTheme: DEFAULT_THEME,
-
-      addCycle: (cycle: Omit<Cycle, 'id'>) => {
+    immer((set) => {
+      function editList(edit: (list: NameList) => void) {
         set((draft) => {
-          const activeList = selectActiveList(draft);
-          if (!activeList) return;
-          activeList.cycles = activeList.cycles ?? [];
-          activeList.cycles.push({ ...cycle, id: generateId() });
-          activeList.cycles.sort((a, b) => a.start.localeCompare(b.start));
-          activeList.updatedAt = new Date();
+          const list = selectActiveList(draft);
+          if (!list) return;
+          edit(list);
+          list.updatedAt = new Date();
         });
-      },
+      }
 
-      updateCycle: (cycleId: string, updates: Partial<Omit<Cycle, 'id'>>) => {
+      function editName(id: string, edit: (name: Name) => void) {
         set((draft) => {
-          const activeList = selectActiveList(draft);
-          const cycle = activeList?.cycles?.find((c) => c.id === cycleId);
-          if (!activeList || !cycle) return;
-          Object.assign(cycle, updates);
-          activeList.cycles?.sort((a, b) => a.start.localeCompare(b.start));
-          activeList.updatedAt = new Date();
+          const list = selectActiveList(draft);
+          const name = list?.names.find((entry) => entry.id === id);
+          if (!list || !name) return;
+          edit(name);
+          list.updatedAt = new Date();
         });
-      },
+      }
 
-      deleteCycle: (cycleId: string) => {
-        set((draft) => {
-          const activeList = selectActiveList(draft);
-          if (!activeList?.cycles) return;
-          activeList.cycles = activeList.cycles.filter((c) => c.id !== cycleId);
-          activeList.updatedAt = new Date();
-        });
-      },
+      return {
+        lists: [initialList],
+        activeListId: initialList.id,
+        currentTheme: DEFAULT_THEME,
 
-      addEvent: (event: Omit<SpecialEvent, 'id'>) => {
-        set((draft) => {
-          const activeList = selectActiveList(draft);
-          if (!activeList) return;
-          activeList.events = activeList.events ?? [];
-          activeList.events.push({ ...event, id: generateId() });
-          activeList.events.sort((a, b) => a.start.localeCompare(b.start));
-          activeList.updatedAt = new Date();
-        });
-      },
+        addCycle: (cycle) =>
+          editList((list) => {
+            list.cycles ??= [];
+            list.cycles.push({ ...cycle, id: crypto.randomUUID() });
+            list.cycles.sort(compareStart);
+          }),
 
-      updateEvent: (eventId: string, updates: Partial<Omit<SpecialEvent, 'id'>>) => {
-        set((draft) => {
-          const activeList = selectActiveList(draft);
-          const event = activeList?.events?.find((e) => e.id === eventId);
-          if (!activeList || !event) return;
-          Object.assign(event, updates);
-          activeList.events?.sort((a, b) => a.start.localeCompare(b.start));
-          activeList.updatedAt = new Date();
-        });
-      },
-
-      deleteEvent: (eventId: string) => {
-        set((draft) => {
-          const activeList = selectActiveList(draft);
-          if (!activeList?.events) return;
-          activeList.events = activeList.events.filter((e) => e.id !== eventId);
-          activeList.updatedAt = new Date();
-        });
-      },
-
-      addName: (value: string) => {
-        const trimmedValue = value.trim().toUpperCase();
-        if (!trimmedValue) return;
-
-        set((draft) => {
-          const activeList = selectActiveList(draft);
-          if (activeList) {
-            activeList.names.push(createName(trimmedValue));
+        updateCycle: (cycleId, updates) => {
+          set((draft) => {
+            const activeList = selectActiveList(draft);
+            const cycle = activeList?.cycles?.find((c) => c.id === cycleId);
+            if (!activeList || !cycle) return;
+            Object.assign(cycle, updates);
+            activeList.cycles?.sort(compareStart);
             activeList.updatedAt = new Date();
-          }
-        });
-      },
+          });
+        },
 
-      deleteName: (nameId: string) => {
-        set((draft) => {
-          const activeList = selectActiveList(draft);
-          if (activeList) {
-            activeList.names = activeList.names.filter((name) => name.id !== nameId);
+        deleteCycle: (cycleId) => {
+          set((draft) => {
+            const activeList = selectActiveList(draft);
+            if (!activeList?.cycles) return;
+            activeList.cycles = activeList.cycles.filter((c) => c.id !== cycleId);
             activeList.updatedAt = new Date();
-          }
-        });
-      },
-
-      updateName: (nameId: string, updates: Partial<Name>) => {
-        set((draft) => {
-          const activeList = selectActiveList(draft);
-          if (activeList) {
-            const name = activeList.names.find((n) => n.id === nameId);
-            if (name) {
-              Object.assign(name, updates);
-              activeList.updatedAt = new Date();
-            }
-          }
-        });
-      },
-
-      importList: (shared: ParsedSharedList) => {
-        set((draft) => {
-          const target =
-            draft.lists.find(
-              (list) => list.title.trim().toLowerCase() === shared.title.trim().toLowerCase()
-            ) ?? createEmptyList(shared.title, shared.description);
-
-          if (!draft.lists.includes(target)) {
-            draft.lists.push(target);
-          }
-
-          shared.names.forEach((sharedName) => {
-            const existing = target.names.find((name) => name.value === sharedName.value);
-            if (!existing) {
-              target.names.push({ ...sharedName, id: generateId() });
-              return;
-            }
-            existing.weight = sharedName.weight;
-            if (shared.includesState) {
-              existing.isExcluded = sharedName.isExcluded;
-              existing.selectionCount = sharedName.selectionCount;
-              existing.lastSelectedAt = sharedName.lastSelectedAt;
-            }
           });
+        },
 
-          target.cycles = target.cycles ?? [];
-          shared.cycles.forEach((cycle) => {
-            const known = target.cycles?.find(
-              (existing) =>
-                existing.name === cycle.name &&
-                existing.start === cycle.start &&
-                existing.end === cycle.end
-            );
-            if (known) {
-              known.cooldownWeeks = cycle.cooldownWeeks;
-            } else {
-              target.cycles?.push({ ...cycle, id: generateId() });
-            }
+        addEvent: (event) =>
+          editList((list) => {
+            list.events ??= [];
+            list.events.push({ ...event, id: crypto.randomUUID() });
+            list.events.sort(compareStart);
+          }),
+
+        updateEvent: (eventId, updates) => {
+          set((draft) => {
+            const activeList = selectActiveList(draft);
+            const event = activeList?.events?.find((e) => e.id === eventId);
+            if (!activeList || !event) return;
+            Object.assign(event, updates);
+            activeList.events?.sort(compareStart);
+            activeList.updatedAt = new Date();
           });
+        },
 
-          target.events = target.events ?? [];
-          shared.events.forEach((event) => {
-            const isKnown = target.events?.some(
-              (existing) =>
-                existing.name === event.name &&
-                existing.start === event.start &&
-                existing.end === event.end
-            );
-            if (!isKnown) target.events?.push({ ...event, id: generateId() });
+        deleteEvent: (eventId) => {
+          set((draft) => {
+            const activeList = selectActiveList(draft);
+            if (!activeList?.events) return;
+            activeList.events = activeList.events.filter((e) => e.id !== eventId);
+            activeList.updatedAt = new Date();
           });
+        },
 
-          shared.history.forEach((record) => {
-            const name = target.names.find((entry) => entry.value === record.nameValue);
-            if (!name) return;
-
-            const timestamp = new Date(record.timestamp);
-            const isDuplicate = target.history.some(
-              (existing) =>
-                existing.nameId === name.id &&
-                new Date(existing.timestamp).getTime() === timestamp.getTime()
-            );
-            if (isDuplicate) return;
-
-            target.history.push({
-              id: generateId(),
-              nameId: name.id,
-              nameValue: record.nameValue,
-              listId: target.id,
-              timestamp,
-              sessionId: record.sessionId ?? '',
-              spinDuration: record.spinDuration ?? 0,
-              selectionMethod: record.selectionMethod,
+        addName: (value) => {
+          const trimmedValue = value.trim().toUpperCase();
+          if (trimmedValue)
+            editList((list) => {
+              list.names.push(createName(trimmedValue));
             });
+        },
+        deleteName: (nameId) =>
+          editList((list) => {
+            list.names = list.names.filter((name) => name.id !== nameId);
+          }),
+        updateName: (nameId, updates) => editName(nameId, (name) => Object.assign(name, updates)),
+
+        importList: (shared) => {
+          set((draft) => {
+            const title = shared.title.trim().toLowerCase();
+            let target = draft.lists.find((list) => list.title.trim().toLowerCase() === title);
+            if (!target) {
+              target = createEmptyList(shared.title, shared.description);
+              draft.lists.push(target);
+            }
+            mergeSharedList(target, shared);
+            target.history = keepLatestRecords(target.history);
+            target.updatedAt = new Date();
+            draft.activeListId = target.id;
           });
+        },
 
-          // The app reads history order as chronological, so imported records must slot in by date
-          target.history.sort(
-            (first, second) =>
-              new Date(first.timestamp).getTime() - new Date(second.timestamp).getTime()
-          );
-          target.history = keepLatestRecords(target.history);
+        setActiveList: (listId) => {
+          set((draft) => {
+            draft.activeListId = listId;
+          });
+        },
 
-          target.updatedAt = new Date();
-          draft.activeListId = target.id;
-        });
-      },
+        createList: (title) => {
+          set((draft) => {
+            const newList = createEmptyList(title.trim() || 'New List');
+            draft.lists.push(newList);
+            draft.activeListId = newList.id;
+          });
+        },
 
-      setActiveList: (listId: string) => {
-        set((draft) => {
-          draft.activeListId = listId;
-        });
-      },
+        deleteList: (listId) => {
+          set((draft) => {
+            if (draft.lists.length <= 1) return;
 
-      createList: (title: string) => {
-        set((draft) => {
-          const newList: NameList = {
-            id: generateId(),
-            title: title.trim() || 'New List',
-            names: [],
-            history: [],
-            createdAt: new Date(),
-            updatedAt: new Date(),
-          };
-          draft.lists.push(newList);
-          draft.activeListId = newList.id;
-        });
-      },
-
-      deleteList: (listId: string) => {
-        set((draft) => {
-          if (draft.lists.length <= 1) return;
-
-          const index = draft.lists.findIndex((list) => list.id === listId);
-          if (index !== -1) {
-            draft.lists.splice(index, 1);
-            if (draft.activeListId === listId) {
-              draft.activeListId = draft.lists[0].id;
+            const index = draft.lists.findIndex((list) => list.id === listId);
+            if (index !== -1) {
+              draft.lists.splice(index, 1);
+              if (draft.activeListId === listId) {
+                draft.activeListId = draft.lists[0].id;
+              }
             }
-          }
-        });
-      },
+          });
+        },
 
-      updateListTitle: (listId: string, title: string) => {
-        set((draft) => {
-          const list = draft.lists.find((l) => l.id === listId);
-          if (list) {
-            list.title = title.trim() || 'Untitled List';
-            list.updatedAt = new Date();
-          }
-        });
-      },
-
-      toggleNameExclusion: (nameId: string) => {
-        set((draft) => {
-          const activeList = selectActiveList(draft);
-          if (activeList) {
-            const name = activeList.names.find((n) => n.id === nameId);
-            if (name) {
-              name.isExcluded = !name.isExcluded;
-              activeList.updatedAt = new Date();
+        updateListTitle: (listId, title) => {
+          set((draft) => {
+            const list = draft.lists.find((l) => l.id === listId);
+            if (list) {
+              list.title = title.trim() || 'Untitled List';
+              list.updatedAt = new Date();
             }
-          }
-        });
-      },
+          });
+        },
 
-      setUnavailability: (
-        nameId: string,
-        from: string,
-        until: string,
-        icon?: UnavailabilityIconId
-      ) => {
-        set((draft) => {
-          const activeList = selectActiveList(draft);
-          const name = activeList?.names.find((n) => n.id === nameId);
-          if (!activeList || !name) return;
-
-          name.unavailableFrom = from;
-          name.unavailableUntil = until;
-          name.unavailableIcon = icon;
-          activeList.updatedAt = new Date();
-        });
-      },
-
-      clearUnavailability: (nameId: string) => {
-        set((draft) => {
-          const activeList = selectActiveList(draft);
-          const name = activeList?.names.find((n) => n.id === nameId);
-          if (!activeList || !name) return;
-
-          name.unavailableFrom = undefined;
-          name.unavailableUntil = undefined;
-          name.unavailableIcon = undefined;
-          activeList.updatedAt = new Date();
-        });
-      },
-
-      clearSelections: () => {
-        set((draft) => {
-          const activeList = selectActiveList(draft);
-          if (activeList) {
-            activeList.names.forEach((name) => {
-              name.lastSelectedAt = null;
-              name.selectionCount = 0;
-            });
-            activeList.updatedAt = new Date();
-          }
-        });
-      },
-
-      resetList: () => {
-        set((draft) => {
-          const activeList = selectActiveList(draft);
-          if (activeList) {
-            activeList.names.forEach((name) => {
-              name.lastSelectedAt = null;
-              name.selectionCount = 0;
+        toggleNameExclusion: (nameId) =>
+          editName(nameId, (name) => {
+            name.isExcluded = !name.isExcluded;
+          }),
+        setUnavailability: (nameId, from, until, icon) =>
+          editName(nameId, (name) => {
+            name.unavailableFrom = from;
+            name.unavailableUntil = until;
+            name.unavailableIcon = icon;
+          }),
+        clearUnavailability: (nameId) => editName(nameId, clearRange),
+        clearSelections: () => editList((list) => list.names.forEach(clearSelection)),
+        resetList: () =>
+          editList((list) => {
+            for (const name of list.names) {
+              clearSelection(name);
               name.isExcluded = false;
-              name.unavailableFrom = undefined;
-              name.unavailableUntil = undefined;
-              name.unavailableIcon = undefined;
-            });
-            activeList.updatedAt = new Date();
-          }
-        });
-      },
-
-      bulkAddNames: (names: string[]) => {
-        set((draft) => {
-          const activeList = selectActiveList(draft);
-          if (activeList) {
+              clearRange(name);
+            }
+          }),
+        bulkAddNames: (names) =>
+          editList((list) => {
             const validNames = filterValidNames(names.map((name) => name.toUpperCase()));
+            for (const value of validNames) list.names.push(createName(value));
+          }),
 
-            validNames.forEach((nameValue) => {
-              activeList.names.push(createName(nameValue));
-            });
+        selectName: (nameId, selectionMethod) => {
+          set((draft) => {
+            const activeList = selectActiveList(draft);
+            const name = activeList?.names.find((n) => n.id === nameId);
+            if (!activeList || !name || name.isExcluded || isUnavailableToday(name)) return;
+
+            name.selectionCount += 1;
+            name.lastSelectedAt = new Date();
+            // A volunteer leaves the draw at once; a wheel pick leaves it later, through the auto-exclude setting
+            if (selectionMethod === 'volunteer') name.isExcluded = true;
             activeList.updatedAt = new Date();
-          }
-        });
-      },
 
-      selectName: (nameId: string, selectionMethod: SelectionMethod) => {
-        set((draft) => {
-          const activeList = selectActiveList(draft);
-          const name = activeList?.names.find((n) => n.id === nameId);
-          if (!activeList || !name || name.isExcluded || isUnavailableToday(name)) return;
+            const record: SelectionRecord = {
+              id: crypto.randomUUID(),
+              nameId,
+              nameValue: name.value,
+              listId: activeList.id,
+              timestamp: new Date(),
+              sessionId: '',
+              spinDuration: 0,
+              selectionMethod,
+            };
+            activeList.history.push(record);
+            activeList.history = keepLatestRecords(activeList.history);
+          });
+        },
 
-          name.selectionCount += 1;
-          name.lastSelectedAt = new Date();
-          // A volunteer leaves the draw at once; a wheel pick leaves it later, through the auto-exclude setting
-          if (selectionMethod === 'volunteer') name.isExcluded = true;
-          activeList.updatedAt = new Date();
+        clearHistory: () => {
+          set((draft) => {
+            const activeList = selectActiveList(draft);
+            if (activeList) activeList.history = [];
+          });
+        },
 
-          const record: SelectionRecord = {
-            id: generateId(),
-            nameId,
-            nameValue: name.value,
-            listId: activeList.id,
-            timestamp: new Date(),
-            sessionId: '',
-            spinDuration: 0,
-            selectionMethod,
-          };
-          activeList.history.push(record);
-          activeList.history = keepLatestRecords(activeList.history);
-        });
-      },
+        deleteHistoryItem: (id) => {
+          set((draft) => {
+            const activeList = selectActiveList(draft);
+            if (activeList)
+              activeList.history = activeList.history.filter((item) => item.id !== id);
+          });
+        },
 
-      clearHistory: () => {
-        set((draft) => {
-          const activeList = selectActiveList(draft);
-          if (activeList) activeList.history = [];
-        });
-      },
-
-      deleteHistoryItem: (id: string) => {
-        set((draft) => {
-          const activeList = selectActiveList(draft);
-          if (activeList) activeList.history = activeList.history.filter((item) => item.id !== id);
-        });
-      },
-
-      setTheme: (theme: Theme) => {
-        set((draft) => {
-          draft.currentTheme = theme;
-        });
-      },
-    })),
+        setTheme: (theme) => {
+          set((draft) => {
+            draft.currentTheme = theme;
+          });
+        },
+      };
+    }),
     {
       name: 'radial-randomizer-v1-state',
       version: STORE_VERSION,
@@ -522,5 +376,12 @@ export const selectActiveList = (state: ActiveListSlice): NameList | undefined =
 export const selectActiveHistory = (state: ActiveListSlice): SelectionRecord[] =>
   selectActiveList(state)?.history ?? NO_HISTORY;
 
+export const selectListNames = (state: ActiveListSlice) =>
+  selectActiveList(state)?.names ?? NO_NAMES;
+export const selectActiveCycles = (state: ActiveListSlice) =>
+  selectActiveList(state)?.cycles ?? NO_CYCLES;
+export const selectActiveEvents = (state: ActiveListSlice) =>
+  selectActiveList(state)?.events ?? NO_EVENTS;
+
 export const selectActiveNames = (state: ActiveListSlice): Name[] =>
-  selectActiveList(state)?.names.filter((name) => !name.isExcluded) ?? [];
+  selectListNames(state).filter((name) => !name.isExcluded);
