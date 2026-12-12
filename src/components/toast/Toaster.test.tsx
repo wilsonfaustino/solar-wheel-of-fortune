@@ -3,11 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { Toaster } from './Toaster';
 
 vi.mock('../../hooks', () => ({
-  useMediaQuery: vi.fn(() => ({
-    isSmallScreen: false,
-    isMediumScreen: false,
-    isLargeScreen: true,
-  })),
+  useMediaQuery: vi.fn(() => false),
 }));
 
 vi.mock('sonner', () => ({
@@ -46,13 +42,9 @@ describe('Toaster', () => {
     expect(getByTestId('toaster')).toHaveAttribute('data-position', 'bottom-center');
   });
 
-  it('uses top-center position on mobile', async () => {
+  it('uses bottom-center position on mobile', async () => {
     const { useMediaQuery } = await import('../../hooks');
-    vi.mocked(useMediaQuery).mockReturnValue({
-      isSmallScreen: true,
-      isMediumScreen: false,
-      isLargeScreen: false,
-    });
+    vi.mocked(useMediaQuery).mockReturnValue(true);
 
     const { getByTestId } = render(<Toaster />);
     expect(getByTestId('toaster')).toHaveAttribute('data-position', 'bottom-center');
@@ -77,21 +69,13 @@ describe('Toaster', () => {
     const { useMediaQuery } = await import('../../hooks');
 
     // Desktop
-    vi.mocked(useMediaQuery).mockReturnValue({
-      isSmallScreen: false,
-      isMediumScreen: false,
-      isLargeScreen: true,
-    });
+    vi.mocked(useMediaQuery).mockReturnValue(false);
     const { getByTestId: getDesktop, unmount: unmountDesktop } = render(<Toaster />);
     expect(getDesktop('toaster')).toHaveAttribute('data-offset', '150');
     unmountDesktop();
 
     // Mobile
-    vi.mocked(useMediaQuery).mockReturnValue({
-      isSmallScreen: true,
-      isMediumScreen: false,
-      isLargeScreen: false,
-    });
+    vi.mocked(useMediaQuery).mockReturnValue(true);
     const { getByTestId: getMobile } = render(<Toaster />);
     expect(getMobile('toaster')).toHaveAttribute('data-offset', '100');
   });

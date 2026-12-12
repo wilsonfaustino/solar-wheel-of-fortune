@@ -3,8 +3,9 @@ import { X } from 'lucide-react';
 import { memo, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { UNAVAILABILITY_ICONS, type UnavailabilityIconId } from '../../constants/unavailability';
+import { useLocalDay } from '../../hooks/useLocalDay';
 import type { Name } from '../../types/name';
-import { toLocalISODay, validateUnavailabilityRange } from '../../utils/name';
+import { validateUnavailabilityRange } from '../../utils/name';
 import { Button } from '../ui/button';
 import { DatePicker } from '../ui/date-picker';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
@@ -25,7 +26,7 @@ function UnavailabilityDialogComponent({
   onClear,
   onClose,
 }: Readonly<UnavailabilityDialogProps>) {
-  const today = toLocalISODay(new Date());
+  const today = useLocalDay();
   // An ended range has no effect, so the form starts fresh instead of prefilling it
   const { unavailableFrom, unavailableUntil } = name;
   const hasCurrentRange = !!unavailableFrom && !!unavailableUntil && unavailableUntil >= today;

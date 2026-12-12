@@ -2,7 +2,7 @@ import { Download, Trash2 } from 'lucide-react';
 import { memo, useCallback, useMemo, useState } from 'react';
 import { selectActiveHistory, useNameStore } from '../../stores/useNameStore';
 import type { SelectionRecord } from '../../types/name';
-import { UncontrolledConfirmDialog } from '../shared';
+import { ConfirmDialog } from '../shared';
 import { Button } from '../ui/button';
 import { ExportModal } from './ExportModal';
 import { HistoryItem } from './HistoryItem';
@@ -15,27 +15,10 @@ function HistoryPanelComponent() {
   const clearHistory = useNameStore((state) => state.clearHistory);
   const [showExportModal, setShowExportModal] = useState(false);
 
-  const stats = useMemo(() => {
-    const total = history.length;
-    const uniqueNames = new Set(history.map((r) => r.nameId)).size;
-    const lastSelection = history.at(-1)?.timestamp ?? null;
-    return {
-      total,
-      unique: uniqueNames,
-      lastSelection,
-    };
-  }, [history]);
-
-  const handleDeleteItem = useCallback(
-    (recordId: string) => {
-      deleteHistoryItem(recordId);
-    },
-    [deleteHistoryItem]
+  const uniqueNames = useMemo(
+    () => new Set(history.map((record) => record.nameId)).size,
+    [history]
   );
-
-  const handleOpenExport = useCallback(() => {
-    setShowExportModal(true);
-  }, []);
 
   const handleCloseExport = useCallback(() => {
     setShowExportModal(false);
@@ -48,9 +31,9 @@ function HistoryPanelComponent() {
       <div className="px-4 py-3 border-b border-b-(--color-border-light)">
         <h2 className="font-mono text-sm font-semibold text-text">History</h2>
         <p className="text-xs mt-1 text-text/50">
-          {stats.total === 0
+          {history.length === 0
             ? 'No selections yet'
-            : `${stats.total} total • ${stats.unique} unique`}
+            : `${history.length} total • ${uniqueNames} unique`}
         </p>
       </div>
 
@@ -64,14 +47,14 @@ function HistoryPanelComponent() {
         <>
           <div className="flex-1 overflow-y-auto scrollbar-themed">
             {displayedHistory.map((record: SelectionRecord) => (
-              <HistoryItem key={record.id} record={record} onDelete={handleDeleteItem} />
+              <HistoryItem key={record.id} record={record} onDelete={deleteHistoryItem} />
             ))}
           </div>
 
           <div className="px-4 py-3 flex gap-2 border-t border-t-(--color-border-light)">
             <Button
               type="button"
-              onClick={handleOpenExport}
+              onClick={() => setShowExportModal(true)}
               variant="tech-outline"
               size="tech-sm"
               className="flex-1 text-sm text-accent hover:bg-accent-20"
@@ -80,7 +63,7 @@ function HistoryPanelComponent() {
               <Download className="size-4" />
               Export
             </Button>
-            <UncontrolledConfirmDialog
+            <ConfirmDialog
               title="Clear List History?"
               description="This will permanently delete the selection history of the active list. Other lists keep their history. This action cannot be undone."
               confirmLabel="Clear History"
@@ -97,7 +80,7 @@ function HistoryPanelComponent() {
                 <Trash2 className="size-4" />
                 Clear
               </Button>
-            </UncontrolledConfirmDialog>
+            </ConfirmDialog>
           </div>
         </>
       )}

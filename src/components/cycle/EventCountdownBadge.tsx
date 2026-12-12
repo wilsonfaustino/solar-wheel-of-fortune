@@ -1,24 +1,18 @@
 import { CalendarClock } from 'lucide-react';
 import { memo, useMemo } from 'react';
-import { useShallow } from 'zustand/shallow';
 import { cn } from '@/lib/utils';
+import { useLocalDay } from '../../hooks/useLocalDay';
 import { selectActiveList, useNameStore } from '../../stores/useNameStore';
 import { getEventCountdown } from '../../utils/event';
-import { toLocalISODay } from '../../utils/name';
 
 function formatDays(days: number): string {
   return `${days} ${days === 1 ? 'DAY' : 'DAYS'}`;
 }
 
 function EventCountdownBadgeComponent() {
-  const { lists, activeListId } = useNameStore(
-    useShallow((state) => ({ lists: state.lists, activeListId: state.activeListId }))
-  );
-
-  const countdown = useMemo(() => {
-    const events = selectActiveList({ lists, activeListId })?.events ?? [];
-    return getEventCountdown(events, toLocalISODay(new Date()));
-  }, [lists, activeListId]);
+  const events = useNameStore((state) => selectActiveList(state)?.events);
+  const today = useLocalDay();
+  const countdown = useMemo(() => getEventCountdown(events ?? [], today), [events, today]);
 
   if (!countdown) return null;
 

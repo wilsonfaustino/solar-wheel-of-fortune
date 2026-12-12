@@ -59,6 +59,11 @@ describe('NameListItem', () => {
   });
 
   describe('unavailability', () => {
+    beforeAll(async () => {
+      // Load the calendar dependency before timing user interactions.
+      await import('./UnavailabilityDialog');
+    });
+
     const today = toLocalISODay(new Date());
     const unavailableName: Name = { ...mockName, unavailableFrom: today, unavailableUntil: today };
 
@@ -68,7 +73,9 @@ describe('NameListItem', () => {
 
       await user.click(screen.getByRole('button', { name: /set availability for alice/i }));
 
-      expect(screen.getByRole('dialog', { name: /alice availability/i })).toBeInTheDocument();
+      expect(
+        await screen.findByRole('dialog', { name: /alice availability/i })
+      ).toBeInTheDocument();
     });
 
     it('should call onSetUnavailability with the name id and range', async () => {
@@ -77,7 +84,7 @@ describe('NameListItem', () => {
       render(<NameListItem {...defaultProps} onSetUnavailability={onSetUnavailability} />);
 
       await user.click(screen.getByRole('button', { name: /set availability for alice/i }));
-      await user.click(screen.getByRole('button', { name: /today only/i }));
+      await user.click(await screen.findByRole('button', { name: /today only/i }));
 
       expect(onSetUnavailability).toHaveBeenCalledWith(mockName.id, today, today, undefined);
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -95,7 +102,7 @@ describe('NameListItem', () => {
       );
 
       await user.click(screen.getByRole('button', { name: /set availability for alice/i }));
-      await user.click(screen.getByRole('button', { name: /mark available/i }));
+      await user.click(await screen.findByRole('button', { name: /mark available/i }));
 
       expect(onClearUnavailability).toHaveBeenCalledWith(mockName.id);
     });

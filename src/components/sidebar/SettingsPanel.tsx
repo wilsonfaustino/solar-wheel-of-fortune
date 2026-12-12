@@ -1,5 +1,4 @@
 import { memo } from 'react';
-import { useShallow } from 'zustand/shallow';
 import { Switch } from '@/components/ui/switch';
 import { useSettingsStore } from '../../stores/useSettingsStore';
 
@@ -48,18 +47,7 @@ function SettingsPanelComponent() {
     setClearSelectionAfterExclude,
     setSoundEnabled,
     setMemorialBannerEnabled,
-  } = useSettingsStore(
-    useShallow((state) => ({
-      autoExcludeEnabled: state.autoExcludeEnabled,
-      clearSelectionAfterExclude: state.clearSelectionAfterExclude,
-      soundEnabled: state.soundEnabled,
-      memorialBannerEnabled: state.memorialBannerEnabled,
-      setAutoExclude: state.setAutoExclude,
-      setClearSelectionAfterExclude: state.setClearSelectionAfterExclude,
-      setSoundEnabled: state.setSoundEnabled,
-      setMemorialBannerEnabled: state.setMemorialBannerEnabled,
-    }))
-  );
+  } = useSettingsStore();
 
   return (
     <div className="px-4 py-4 border-b border-b-white/10">

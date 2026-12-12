@@ -2,7 +2,7 @@ import { Toaster as SonnerToaster } from 'sonner';
 import { useMediaQuery } from '../../hooks';
 
 export function Toaster() {
-  const { isSmallScreen } = useMediaQuery();
+  const isSmallScreen = useMediaQuery('(max-width: 639px)');
   return (
     <SonnerToaster
       position="bottom-center"

@@ -25,7 +25,6 @@ export const WHEEL_CONFIG = {
   centerOffset: 250,
   minSpins: 5,
   maxSpins: 9,
-  spinDuration: 3000,
 } as const;
 
 export const LABEL_CONFIG = {
@@ -36,7 +35,6 @@ export const LABEL_CONFIG = {
 } as const;
 
 export const ANIMATION_CONFIG = {
-  spinEasing: 'cubic-bezier(0.17, 0.67, 0.3, 0.98)',
   spring: {
     damping: 15,
     stiffness: 80,

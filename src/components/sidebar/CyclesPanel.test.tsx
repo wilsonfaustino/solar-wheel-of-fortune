@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useNameStore } from '../../stores/useNameStore';
 import { pickDate } from '../../test/pickDate';
@@ -16,6 +16,7 @@ function fillDates(start: string, end: string) {
 
 describe('CyclesPanel', () => {
   afterEach(() => {
+    cleanup();
     useNameStore.setState((current) => ({
       lists: current.lists.map((list) => ({ ...list, cycles: [] })),
     }));
