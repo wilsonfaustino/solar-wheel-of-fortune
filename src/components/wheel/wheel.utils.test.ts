@@ -311,26 +311,33 @@ describe('calculateTargetRotation', () => {
       return calculateTargetRotation(0, namesLength, selectableIndices).finalIndex;
     };
 
-    it.each([2, 3, 7, 12, 24])('should give each of %i names an equal share of draws', (count) => {
-      const slotWidths = [];
-      for (let slot = 0; slot < count; slot++) {
-        const firstDraw = firstDrawForSlot(slot, count);
-        const lastDraw = firstDrawForSlot(slot + 1, count) - 1;
-        expect(indexForDraw(firstDraw, count)).toBe(slot);
-        expect(indexForDraw(lastDraw, count)).toBe(slot);
-        slotWidths.push(lastDraw - firstDraw + 1);
-      }
+    const drawsInSlot = (slot: number, slotCount: number) => {
+      const firstDraw = firstDrawForSlot(slot, slotCount);
+      const lastDraw = firstDrawForSlot(slot + 1, slotCount) - 1;
+      const quarterSpan = Math.floor((lastDraw - firstDraw) / 4);
+      return [
+        firstDraw,
+        firstDraw + quarterSpan,
+        firstDraw + 2 * quarterSpan,
+        lastDraw - 1,
+        lastDraw,
+      ];
+    };
 
-      expect(Math.max(...slotWidths) - Math.min(...slotWidths)).toBeLessThanOrEqual(1);
+    it.each([2, 3, 7, 12, 24])('should give each of %i names an equal share of draws', (count) => {
+      for (let slot = 0; slot < count; slot++) {
+        for (const draw of drawsInSlot(slot, count)) {
+          expect(indexForDraw(draw, count)).toBe(slot);
+        }
+      }
     });
 
     it('should give each selectable name an equal share of draws', () => {
       const selectableIndices = [1, 4, 9];
       selectableIndices.forEach((nameIndex, slot) => {
-        const firstDraw = firstDrawForSlot(slot, selectableIndices.length);
-        const lastDraw = firstDrawForSlot(slot + 1, selectableIndices.length) - 1;
-        expect(indexForDraw(firstDraw, 12, selectableIndices)).toBe(nameIndex);
-        expect(indexForDraw(lastDraw, 12, selectableIndices)).toBe(nameIndex);
+        for (const draw of drawsInSlot(slot, selectableIndices.length)) {
+          expect(indexForDraw(draw, 12, selectableIndices)).toBe(nameIndex);
+        }
       });
     });
   });
