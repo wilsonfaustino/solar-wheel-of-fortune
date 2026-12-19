@@ -88,6 +88,16 @@ describe('scheduleAutoExclude', () => {
     expect(isExcluded('alice')).toBe(false);
   });
 
+  it('should keep the name excluded when it is picked twice before the first timer fires', () => {
+    scheduleAutoExclude('alice', clearSelection);
+    vi.advanceTimersByTime(AUTO_EXCLUDE_DELAY_MS / 2);
+    scheduleAutoExclude('alice', clearSelection);
+
+    vi.advanceTimersByTime(AUTO_EXCLUDE_DELAY_MS);
+
+    expect(isExcluded('alice')).toBe(true);
+  });
+
   it('should clear the wheel selection only when that setting is on', () => {
     scheduleAutoExclude('alice', clearSelection);
     vi.advanceTimersByTime(AUTO_EXCLUDE_DELAY_MS);

@@ -12,7 +12,10 @@ export function scheduleAutoExclude(nameId: string, clearSelection: () => void) 
   // Recheck eligibility after the delay so auto-exclusion keeps a selectable name.
   setTimeout(() => {
     const state = useNameStore.getState();
-    const selectable = selectActiveNames(state).filter((entry) => !isUnavailableToday(entry));
+    const activeNames = selectActiveNames(state);
+    // A second pick of the same name before this timer fires would toggle it back in
+    if (!activeNames.some((entry) => entry.id === nameId)) return;
+    const selectable = activeNames.filter((entry) => !isUnavailableToday(entry));
     if (selectable.length <= 1) return;
     state.toggleNameExclusion(nameId);
     if (clearSelectionAfterExclude) clearSelection();
