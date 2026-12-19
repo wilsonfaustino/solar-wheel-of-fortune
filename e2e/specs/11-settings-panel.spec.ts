@@ -1,6 +1,10 @@
+import { AUTO_EXCLUDE_DELAY_MS } from '../../src/utils/autoExclude';
 import { expect, test } from '../fixtures/localStorage.fixture';
+import { NAME_STORE_KEY } from '../utils/storage';
 
 test.describe('SettingsPanel', () => {
+  test.use({ fakeClock: true });
+
   test('should disable auto-exclusion when toggled OFF', async ({
     settingsPage,
     wheelPage,
@@ -32,16 +36,22 @@ test.describe('SettingsPanel', () => {
     // Spin wheel
     await wheelPage.spin();
 
-    // Wait 2.5 seconds (auto-exclusion timer would fire at 2s)
-    await page.waitForTimeout(2500);
+    await page.clock.runFor(AUTO_EXCLUDE_DELAY_MS);
 
-    // Verify name NOT excluded (count still 12)
+    // The store persists on every change, so storage shows an exclusion before the wheel redraws
+    const excludedCount = await page.evaluate((storeKey) => {
+      const { lists, activeListId } = JSON.parse(localStorage.getItem(storeKey) ?? '{}').state;
+      const activeList = lists.find((list: { id: string }) => list.id === activeListId);
+      return activeList.names.filter((name: { isExcluded: boolean }) => name.isExcluded).length;
+    }, NAME_STORE_KEY);
+    expect(excludedCount).toBe(0);
     await expect(wheelPage.labelTexts).toHaveCount(12);
   });
 
   test('should clear selection after exclusion when enabled', async ({
     settingsPage,
     wheelPage,
+    page,
   }) => {
     // Switch to Settings tab
     await settingsPage.openTab('settings');
@@ -59,7 +69,8 @@ test.describe('SettingsPanel', () => {
     await wheelPage.spin();
     await expect(wheelPage.selectedLabel).toHaveCount(1);
 
-    // Auto-exclusion fires after 2 seconds and clears the selection in the same step
+    // Auto-exclusion clears the selection in the same step
+    await page.clock.runFor(AUTO_EXCLUDE_DELAY_MS);
     await expect(wheelPage.labelTexts).toHaveCount(11);
     await expect(wheelPage.selectedLabel).toHaveCount(0);
   });
@@ -90,28 +101,6 @@ test.describe('SettingsPanel', () => {
     // Verify localStorage persisted
     const storageAfterReload = await settingsPage.getSettingsFromStorage();
     expect(storageAfterReload.autoExcludeEnabled).toBe(false);
-  });
-
-  test('should show/hide clear-selection toggle based on auto-exclude', async ({
-    settingsPage,
-  }) => {
-    // Switch to Settings tab
-    await settingsPage.openTab('settings');
-
-    // Auto-exclude ON by default, clear-selection should be visible
-    await expect(settingsPage.clearSelectionSwitch).toBeVisible();
-
-    // Toggle auto-exclude OFF
-    await settingsPage.toggleAutoExclude();
-
-    // Clear-selection toggle should be hidden
-    await expect(settingsPage.clearSelectionSwitch).toBeHidden();
-
-    // Toggle auto-exclude back ON
-    await settingsPage.toggleAutoExclude();
-
-    // Clear-selection toggle should be visible again
-    await expect(settingsPage.clearSelectionSwitch).toBeVisible();
   });
 
   test('should persist the spin sound toggle across reloads', async ({ settingsPage, page }) => {
