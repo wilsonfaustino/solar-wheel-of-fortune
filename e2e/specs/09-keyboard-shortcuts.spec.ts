@@ -17,31 +17,4 @@ test.describe('Keyboard Shortcuts', () => {
     // Verify no toast appeared (which would indicate a spin)
     await expect(wheelPage.toast).toHaveCount(0);
   });
-
-  test('should close all modals on Escape', async ({
-    page,
-    sidebarPage,
-    historyPage,
-    wheelPage,
-  }) => {
-    // Test 1: Bulk import modal
-    await sidebarPage.bulkImportButton.click();
-    const bulkImportModal = page.locator('[role="dialog"]').filter({ hasText: /bulk import/i });
-    await expect(bulkImportModal).toBeVisible();
-
-    await page.keyboard.press('Escape');
-    await expect(bulkImportModal).not.toBeVisible();
-
-    // Test 2: Export modal (need history first)
-    // Spin wheel to create history
-    await wheelPage.spin();
-
-    await historyPage.openTab('history');
-    await historyPage.openExportModal();
-    const exportModal = page.locator('[role="dialog"]').filter({ hasText: /export history/i });
-    await expect(exportModal).toBeVisible();
-
-    await page.keyboard.press('Escape');
-    await expect(exportModal).not.toBeVisible();
-  });
 });

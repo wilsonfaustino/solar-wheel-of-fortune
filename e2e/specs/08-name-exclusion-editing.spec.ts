@@ -1,27 +1,21 @@
 import { expect, test } from '../fixtures/localStorage.fixture';
 
 test.describe('Name Exclusion and Editing', () => {
-  test('should show edit and exclude buttons on hover', async ({ sidebarPage }) => {
+  test('should reveal the row actions on hover', async ({ sidebarPage }) => {
     // Wait for name list to load
     await expect(sidebarPage.nameItems).toHaveCount(12);
 
-    // Find the name item containing ALEX
     const nameItem = sidebarPage.row('ALEX');
+    const excludeButton = nameItem.getByRole('button', { name: /exclude/i });
+    // The row actions are always rendered and fade in on hover, which toBeVisible ignores
+    const rowActions = excludeButton.locator('..');
 
-    // Hover over the item
+    await expect(rowActions).toHaveCSS('opacity', '0');
+
     await nameItem.hover();
 
-    // Verify edit button is visible
-    const editButton = nameItem.getByRole('button', { name: /edit alex/i });
-    await expect(editButton).toBeVisible();
-
-    // Verify exclude button is visible
-    const excludeButton = nameItem.getByRole('button', { name: /exclude/i });
-    await expect(excludeButton).toBeVisible();
-
-    // Verify delete button is visible
-    const deleteButton = nameItem.getByRole('button', { name: /delete/i });
-    await expect(deleteButton).toBeVisible();
+    await expect(rowActions).toHaveCSS('opacity', '1');
+    await expect(nameItem.getByRole('button', { name: /edit alex/i })).toBeVisible();
   });
 
   test('should display selection count badge', async ({ wheelPage, page }) => {

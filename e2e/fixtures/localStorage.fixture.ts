@@ -13,6 +13,10 @@ import { buildSeededState, NAME_STORE_KEY, NAME_STORE_VERSION } from '../utils/s
 type AppFixtures = {
   /** Selection records written to localStorage before the app loads; set with test.use. */
   seededHistory: number;
+  /** Default names marked unavailable for today before the app loads; set with test.use. */
+  seededUnavailableToday: readonly string[];
+  /** Installs page.clock before the app loads so a test can fast-forward app timers. */
+  fakeClock: boolean;
   openApp: undefined;
   cyclesPage: CyclesPage;
   wheelPage: WheelPage;
@@ -31,10 +35,13 @@ function pageObject<PageObject>(PageObjectClass: new (page: Page) => PageObject)
 
 export const test = base.extend<AppFixtures>({
   seededHistory: [0, { option: true }],
+  seededUnavailableToday: [[], { option: true }],
+  fakeClock: [false, { option: true }],
   // Every test gets a fresh browser context, so localStorage starts empty without a manual clear
   openApp: [
-    async ({ page, seededHistory }, use) => {
-      if (seededHistory > 0) {
+    async ({ page, seededHistory, seededUnavailableToday, fakeClock }, use) => {
+      if (fakeClock) await page.clock.install();
+      if (seededHistory > 0 || seededUnavailableToday.length > 0) {
         // Init scripts run on every load, so only write while the store is still empty
         await page.addInitScript(
           ({ storeKey, state, version }) => {
@@ -43,7 +50,7 @@ export const test = base.extend<AppFixtures>({
           },
           {
             storeKey: NAME_STORE_KEY,
-            state: buildSeededState(seededHistory),
+            state: buildSeededState(seededHistory, seededUnavailableToday),
             version: NAME_STORE_VERSION,
           }
         );

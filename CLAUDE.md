@@ -126,7 +126,7 @@ meaning `package.json` dependencies were added, removed, or bumped in the same s
 2. **Type Check (TypeScript)** - `bun run tsc -b` (strict mode)
 3. **Test & Coverage (Vitest)** - `bun test:coverage` (323 tests, ~95% threshold)
 4. **Build (Vite)** - `bun run build` (production bundle)
-5. **E2E Tests (Playwright)** - `bun run test:e2e` (38 tests, Chromium only)
+5. **E2E Tests (Playwright)** - `bun run test:e2e` (42 tests, Chromium only)
 6. **SonarQube Analysis** - Code quality + quality gate
 
 **Job Dependencies**:
@@ -783,7 +783,7 @@ bun test:run  # Run tests once
 - **Architecture**: Page Object Model (POM)
 - **Browser**: Chromium only (fastest CI execution)
 - **Test Directory**: `/e2e/` (separate from Vitest unit tests)
-- **Test Count**: 38 tests passing, 0 skipped
+- **Test Count**: 42 tests in 15 specs; the live room spec skips without Supabase keys (always in CI)
 - **CI Integration**: 6th quality gate (runs after lint + typecheck)
 
 ### Running E2E Tests

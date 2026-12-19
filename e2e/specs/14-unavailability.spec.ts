@@ -3,29 +3,28 @@ import { expect, test } from '../fixtures/localStorage.fixture';
 import { isoDayOffset } from '../utils/dates';
 
 test.describe('Unavailability', () => {
-  test('keeps unavailable names greyed on the wheel and only selects available ones', async ({
-    sidebarPage,
-    wheelPage,
-    page,
-  }) => {
-    for (const name of DEFAULT_NAMES.slice(1)) {
-      await sidebarPage.markUnavailableToday(name);
-    }
+  test.describe('with ALEX the only available name', () => {
+    test.use({ seededUnavailableToday: DEFAULT_NAMES.slice(1) });
 
-    await wheelPage.verifyNamesDisplayed(12);
-    await expect(page.locator('g[data-index] text[data-unavailable="true"]')).toHaveCount(11);
+    test('keeps unavailable names greyed on the wheel and only selects available ones', async ({
+      wheelPage,
+      page,
+    }) => {
+      await wheelPage.verifyNamesDisplayed(12);
+      await expect(page.locator('g[data-index] text[data-unavailable="true"]')).toHaveCount(11);
 
-    await wheelPage.spin();
+      await wheelPage.spin();
 
-    expect(await wheelPage.getSelectedName()).toContain('ALEX');
+      expect(await wheelPage.getSelectedName()).toContain('ALEX');
+    });
   });
 
-  test('disables spin when every name is unavailable', async ({ sidebarPage, wheelPage }) => {
-    for (const name of DEFAULT_NAMES) {
-      await sidebarPage.markUnavailableToday(name);
-    }
+  test.describe('with every name unavailable', () => {
+    test.use({ seededUnavailableToday: DEFAULT_NAMES });
 
-    await expect(wheelPage.centerButton).toBeDisabled();
+    test('disables spin when every name is unavailable', async ({ wheelPage }) => {
+      await expect(wheelPage.centerButton).toBeDisabled();
+    });
   });
 
   test('greys a name during a date range and restores it when marked available', async ({
