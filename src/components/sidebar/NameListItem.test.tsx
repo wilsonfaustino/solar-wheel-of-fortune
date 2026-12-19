@@ -8,7 +8,7 @@ import { TooltipProvider } from '../ui/tooltip';
 import { NameListItem as NameListItemWithoutProvider } from './NameListItem';
 
 const NameListItem = (props: ComponentProps<typeof NameListItemWithoutProvider>) => (
-  <TooltipProvider>
+  <TooltipProvider delayDuration={0}>
     <NameListItemWithoutProvider {...props} />
   </TooltipProvider>
 );
