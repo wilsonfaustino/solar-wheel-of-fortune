@@ -9,16 +9,11 @@ export class CyclesPage extends BasePage {
   readonly addCycleButton: Locator;
   readonly saveCycleButton: Locator;
   readonly widget: Locator;
-  readonly weekLabels: Locator;
-  readonly weekBlocks: Locator;
-  readonly weekdayCount: Locator;
   readonly eventNameInput: Locator;
   readonly eventStartInput: Locator;
   readonly eventDurationInput: Locator;
   readonly holidaySwitch: Locator;
   readonly addEventButton: Locator;
-  readonly eventBands: Locator;
-  readonly eventTooltip: Locator;
   readonly cycleDeleteButtons: Locator;
 
   constructor(page: Page) {
@@ -30,16 +25,11 @@ export class CyclesPage extends BasePage {
     this.addCycleButton = page.getByRole('button', { name: /add cycle/i });
     this.saveCycleButton = page.getByRole('button', { name: /save cycle/i });
     this.widget = page.getByTestId('cycle-widget');
-    this.weekLabels = page.getByTestId('cycle-week-label');
-    this.weekBlocks = page.getByTestId('cycle-week-block');
-    this.weekdayCount = page.getByTestId('cycle-weekday-count');
     this.eventNameInput = page.getByLabel('Event name');
     this.eventStartInput = page.getByLabel('Event start date');
     this.eventDurationInput = page.getByLabel('Event duration in days');
     this.holidaySwitch = page.getByRole('switch', { name: 'Holiday' });
     this.addEventButton = page.getByRole('button', { name: /add event/i });
-    this.eventBands = page.getByTestId('cycle-event-band');
-    this.eventTooltip = page.getByRole('tooltip');
     this.cycleDeleteButtons = page.getByRole('button', { name: /^Delete Cycle/ });
   }
 
@@ -69,9 +59,5 @@ export class CyclesPage extends BasePage {
     await this.eventDurationInput.fill(String(durationDays));
     if (isHoliday) await this.holidaySwitch.click();
     await this.addEventButton.click();
-  }
-
-  async hoverEventBand(name: string) {
-    await this.page.getByRole('button', { name, exact: true }).hover();
   }
 }
