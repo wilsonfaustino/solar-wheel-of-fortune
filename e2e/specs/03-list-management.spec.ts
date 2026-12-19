@@ -29,12 +29,9 @@ test.describe('List Management', () => {
   });
 
   test('should delete list with confirmation', async ({ sidebarPage }) => {
-    // Create list with names to trigger confirmation
+    // A list with names asks for confirmation before it is deleted
     await sidebarPage.createList('Temp List');
-    const names = ['Alice', 'Bob', 'Charlie', 'David', 'Eve', 'Frank'];
-    for (const name of names) {
-      await sidebarPage.addName(name);
-    }
+    await sidebarPage.addName('Alice');
 
     // Switch to Default List (must be inactive to delete)
     await sidebarPage.switchToList('Default List');
@@ -42,8 +39,9 @@ test.describe('List Management', () => {
     // Delete Temp List
     await sidebarPage.deleteList('Temp List');
 
-    // Verify list removed (should still show Default List)
-    await expect(sidebarPage.listSelector).toContainText('Default List');
+    await sidebarPage.listSelector.click();
+    await expect(sidebarPage.listMenu).toContainText('Default List');
+    await expect(sidebarPage.listMenu).not.toContainText('Temp List');
   });
 
   test('should rename list inline', async ({ sidebarPage }) => {
