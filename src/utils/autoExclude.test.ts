@@ -93,9 +93,24 @@ describe('scheduleAutoExclude', () => {
     vi.advanceTimersByTime(AUTO_EXCLUDE_DELAY_MS / 2);
     scheduleAutoExclude('alice', clearSelection);
 
-    vi.advanceTimersByTime(AUTO_EXCLUDE_DELAY_MS);
-
+    vi.advanceTimersByTime(AUTO_EXCLUDE_DELAY_MS / 2);
     expect(isExcluded('alice')).toBe(true);
+
+    vi.advanceTimersByTime(AUTO_EXCLUDE_DELAY_MS / 2);
+    expect(isExcluded('alice')).toBe(true);
+  });
+
+  it('should exclude two different names on their own deadlines', () => {
+    scheduleAutoExclude('alice', clearSelection);
+    vi.advanceTimersByTime(AUTO_EXCLUDE_DELAY_MS / 2);
+    scheduleAutoExclude('bob', clearSelection);
+
+    vi.advanceTimersByTime(AUTO_EXCLUDE_DELAY_MS / 2);
+    expect(isExcluded('alice')).toBe(true);
+    expect(isExcluded('bob')).toBe(false);
+
+    vi.advanceTimersByTime(AUTO_EXCLUDE_DELAY_MS / 2);
+    expect(isExcluded('bob')).toBe(true);
   });
 
   it('should clear the wheel selection only when that setting is on', () => {
