@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { ComponentProps } from 'react';
 import { vi } from 'vitest';
 import type { NameList } from '../../types/name';
 import { ListSelector } from './ListSelector';
@@ -51,7 +52,7 @@ const openMenu = async (user: User) => {
   await screen.findByRole('menu');
 };
 
-const renderOpen = async (props: Partial<typeof defaultProps> = {}) => {
+const renderOpen = async (props: Partial<ComponentProps<typeof ListSelector>> = {}) => {
   const user = userEvent.setup();
   render(<ListSelector {...defaultProps} {...props} />);
   await openMenu(user);
