@@ -78,6 +78,21 @@ describe('theme moves from the names store to the settings store', () => {
     expect(useSettingsStore.getState().currentTheme).toBe('cyan');
   });
 
+  test('keeps working in memory when the browser blocks localStorage', async () => {
+    const blockedStorage = vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
+      throw new DOMException('blocked', 'SecurityError');
+    });
+
+    try {
+      const useSettingsStore = await loadSettingsStore();
+      useSettingsStore.getState().setTheme('matrix');
+
+      expect(useSettingsStore.getState().currentTheme).toBe('matrix');
+    } finally {
+      blockedStorage.mockRestore();
+    }
+  });
+
   test('saves a theme change in the settings store', async () => {
     const useSettingsStore = await loadSettingsStore();
 

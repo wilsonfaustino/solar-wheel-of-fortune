@@ -31,12 +31,10 @@ function readLegacyTheme(): Theme | undefined {
   }
 }
 
-const jsonStorage = createJSONStorage<SettingsState>(
-  () => localStorage
-) as PersistStorage<SettingsState>;
+const jsonStorage = createJSONStorage<SettingsState>(() => localStorage);
 
 // zustand runs migrate only for a saved value, so a missing key reads as version 0 to copy the legacy theme once.
-const settingsStorage: PersistStorage<SettingsState> = {
+const settingsStorage: PersistStorage<SettingsState> | undefined = jsonStorage && {
   ...jsonStorage,
   getItem: (name) => jsonStorage.getItem(name) ?? { state: {} as SettingsState, version: 0 },
 };
