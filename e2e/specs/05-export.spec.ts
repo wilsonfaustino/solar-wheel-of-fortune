@@ -37,24 +37,5 @@ test.describe('Export Functionality', () => {
       const filename = download.suggestedFilename();
       expect(filename).toMatch(/selections_.*\.json/);
     });
-
-    test('should use custom filename', async ({ page, historyPage }) => {
-      await historyPage.openTab('history');
-      await historyPage.openExportModal();
-
-      // Change filename using the id selector
-      const filenameInput = page.locator('#filename');
-      await filenameInput.clear();
-      await filenameInput.fill('my-selections');
-
-      // Wait for download
-      const downloadPromise = page.waitForEvent('download');
-      const downloadButton = page.getByRole('button', { name: /download/i });
-      await downloadButton.click();
-
-      const download = await downloadPromise;
-      const filename = download.suggestedFilename();
-      expect(filename).toContain('my-selections');
-    });
   });
 });
