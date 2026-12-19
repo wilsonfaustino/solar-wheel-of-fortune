@@ -11,10 +11,9 @@ import { RadialWheel, type RadialWheelRef } from './components/wheel';
 import { THEMES } from './constants/themes';
 import { useKeyboardShortcuts, useMediaQuery } from './hooks';
 import { selectActiveNames, useNameStore } from './stores/useNameStore';
-import { useSettingsStore } from './stores/useSettingsStore';
 import type { Name } from './types/name';
+import { scheduleAutoExclude } from './utils/autoExclude';
 import { buildFaviconHref } from './utils/favicon';
-import { isUnavailableToday } from './utils/name';
 
 const instructionText = 'CLICK CENTER TO RANDOMIZE';
 
@@ -41,17 +40,7 @@ function App() {
   const handleSelect = useCallback((name: Name) => {
     useNameStore.getState().selectName(name.id, 'wheel');
     showSelectionToast(name);
-    const { autoExcludeEnabled, clearSelectionAfterExclude } = useSettingsStore.getState();
-    if (!autoExcludeEnabled) return;
-
-    // Recheck eligibility after the delay so auto-exclusion keeps a selectable name.
-    setTimeout(() => {
-      const state = useNameStore.getState();
-      const selectable = selectActiveNames(state).filter((entry) => !isUnavailableToday(entry));
-      if (selectable.length <= 1) return;
-      state.toggleNameExclusion(name.id);
-      if (clearSelectionAfterExclude) wheelRef.current?.clearSelection();
-    }, 2000);
+    scheduleAutoExclude(name.id, () => wheelRef.current?.clearSelection());
   }, []);
 
   const handleToggleSidebar = useCallback(() => {

@@ -97,4 +97,45 @@ describe('shareList', () => {
   it('rejects files that are not shared lists', () => {
     expect(() => parseSharedList('{"foo":1}')).toThrow('Unrecognized list file');
   });
+
+  it('rejects a known format whose names are not an array', () => {
+    const file = JSON.stringify({ metadata: { format: 'name-list-v2' }, list: { names: 'ALICE' } });
+
+    expect(() => parseSharedList(file)).toThrow('Unrecognized list file');
+  });
+
+  it('fills defaults for a partial v2 file', () => {
+    const file = JSON.stringify({
+      metadata: { format: 'name-list-v2' },
+      list: { title: '', names: [{ value: ' bob ' }], history: 'not-a-list' },
+    });
+
+    const parsed = parseSharedList(file);
+
+    expect(parsed).toMatchObject({
+      title: 'Imported List',
+      includesState: false,
+      cycles: [],
+      events: [],
+      history: [],
+    });
+    expect(parsed.names).toEqual([
+      expect.objectContaining({
+        value: 'BOB',
+        weight: 1,
+        selectionCount: 0,
+        isExcluded: false,
+        lastSelectedAt: null,
+      }),
+    ]);
+  });
+
+  it('skips name entries without a usable value', () => {
+    const file = JSON.stringify({
+      metadata: { format: 'name-list-v2' },
+      list: { names: [null, { value: 42 }, { value: '   ' }, { value: 'x'.repeat(101) }, 'ok'] },
+    });
+
+    expect(parseSharedList(file).names.map((name) => name.value)).toEqual(['OK']);
+  });
 });

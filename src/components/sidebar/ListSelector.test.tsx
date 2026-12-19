@@ -1,41 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { ComponentProps } from 'react';
 import { vi } from 'vitest';
 import type { NameList } from '../../types/name';
-
-// Mock Radix DropdownMenu to avoid portal/happy-dom issues
-vi.mock('@radix-ui/react-dropdown-menu', () => ({
-  Root: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  Trigger: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  Portal: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  Content: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  Item: ({
-    children,
-    onSelect,
-  }: {
-    children: React.ReactNode;
-    onSelect?: (event: Event) => void;
-  }) => {
-    const handleSelect = () => {
-      if (onSelect) {
-        const mockEvent = new Event('select');
-        onSelect(mockEvent);
-      }
-    };
-    return (
-      <div
-        role="menuitem"
-        tabIndex={0}
-        onClick={handleSelect}
-        onKeyDown={(e) => e.key === 'Enter' && handleSelect()}
-      >
-        {children}
-      </div>
-    );
-  },
-  Separator: () => <hr />,
-}));
-
 import { ListSelector } from './ListSelector';
 
 const makeNames = (count: number) =>
@@ -78,6 +45,20 @@ const defaultProps = {
   onRenameList: vi.fn(),
 };
 
+type User = ReturnType<typeof userEvent.setup>;
+
+const openMenu = async (user: User) => {
+  await user.click(screen.getByRole('button', { name: /active list/i }));
+  await screen.findByRole('menu');
+};
+
+const renderOpen = async (props: Partial<ComponentProps<typeof ListSelector>> = {}) => {
+  const user = userEvent.setup();
+  render(<ListSelector {...defaultProps} {...props} />);
+  await openMenu(user);
+  return user;
+};
+
 describe('ListSelector', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -87,9 +68,8 @@ describe('ListSelector', () => {
     it('should render the active list title in the trigger button', () => {
       render(<ListSelector {...defaultProps} />);
 
-      // "Class 1A" appears in both the trigger button and the list items; verify at least one instance exists
-      const instances = screen.getAllByText('Class 1A');
-      expect(instances.length).toBeGreaterThanOrEqual(1);
+      expect(screen.getByRole('button', { name: /active list/i })).toHaveTextContent('Class 1A');
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     });
 
     it('should render "No List" when activeListId is null', () => {
@@ -104,42 +84,42 @@ describe('ListSelector', () => {
       expect(screen.getByText('No List')).toBeInTheDocument();
     });
 
-    it('should mark live room lists in the trigger and the menu, but not local lists', () => {
+    it('should mark live room lists in the trigger and the menu, but not local lists', async () => {
       const lists = [{ ...mockLists[0], roomId: 'room-1' }, mockLists[1]];
-      render(<ListSelector {...defaultProps} lists={lists} />);
+      await renderOpen({ lists });
 
       expect(screen.getAllByText('LIVE')).toHaveLength(2);
     });
 
-    it('should render all list titles', () => {
-      render(<ListSelector {...defaultProps} />);
+    it('should render all list titles', async () => {
+      await renderOpen();
 
       expect(screen.getAllByText('Class 1A').length).toBeGreaterThanOrEqual(1);
       expect(screen.getByText('Class 1B')).toBeInTheDocument();
     });
 
-    it('should render name count for each list', () => {
-      render(<ListSelector {...defaultProps} />);
+    it('should render name count for each list', async () => {
+      await renderOpen();
 
       expect(screen.getByText('2 names')).toBeInTheDocument();
       expect(screen.getByText('0 names')).toBeInTheDocument();
     });
 
-    it('should render a "CREATE NEW LIST" option', () => {
-      render(<ListSelector {...defaultProps} />);
+    it('should render a "CREATE NEW LIST" option', async () => {
+      await renderOpen();
 
       expect(screen.getByText('CREATE NEW LIST')).toBeInTheDocument();
     });
 
-    it('should not show edit/delete buttons for the active list', () => {
-      render(<ListSelector {...defaultProps} activeListId="list-1" />);
+    it('should not show edit/delete buttons for the active list', async () => {
+      await renderOpen({ activeListId: 'list-1' });
 
       expect(screen.queryByRole('button', { name: /edit class 1a/i })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /delete class 1a/i })).not.toBeInTheDocument();
     });
 
-    it('should show edit/delete buttons for non-active lists', () => {
-      render(<ListSelector {...defaultProps} activeListId="list-1" />);
+    it('should show edit/delete buttons for non-active lists', async () => {
+      await renderOpen({ activeListId: 'list-1' });
 
       expect(screen.getByRole('button', { name: /edit class 1b/i })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /delete class 1b/i })).toBeInTheDocument();
@@ -149,8 +129,7 @@ describe('ListSelector', () => {
   describe('list selection', () => {
     it('should call onSelectList with the correct id when a non-active list button is clicked', async () => {
       const onSelectList = vi.fn();
-      const user = userEvent.setup();
-      render(<ListSelector {...defaultProps} onSelectList={onSelectList} />);
+      const user = await renderOpen({ onSelectList });
 
       // The list item button shows list title and name count as children
       const listItemButton = screen.getByText('Class 1B').closest('button');
@@ -162,7 +141,7 @@ describe('ListSelector', () => {
   });
 
   describe('create list', () => {
-    const openCreateDialog = async (user: ReturnType<typeof userEvent.setup>) => {
+    const openCreateDialog = async (user: User) => {
       const createItem = screen.getByText('CREATE NEW LIST').closest('[role="menuitem"]');
       if (!createItem) throw new Error('CREATE NEW LIST menu item not found');
       await user.click(createItem);
@@ -170,8 +149,7 @@ describe('ListSelector', () => {
 
     it('should open the create dialog when "CREATE NEW LIST" is clicked', async () => {
       const onCreateList = vi.fn();
-      const user = userEvent.setup();
-      render(<ListSelector {...defaultProps} onCreateList={onCreateList} />);
+      const user = await renderOpen({ onCreateList });
 
       await openCreateDialog(user);
 
@@ -182,8 +160,7 @@ describe('ListSelector', () => {
 
     it('should call onCreateList with the trimmed title on submit', async () => {
       const onCreateList = vi.fn();
-      const user = userEvent.setup();
-      render(<ListSelector {...defaultProps} onCreateList={onCreateList} />);
+      const user = await renderOpen({ onCreateList });
 
       await openCreateDialog(user);
 
@@ -198,8 +175,7 @@ describe('ListSelector', () => {
 
     it('should disable CREATE and ignore submit for a blank title', async () => {
       const onCreateList = vi.fn();
-      const user = userEvent.setup();
-      render(<ListSelector {...defaultProps} onCreateList={onCreateList} />);
+      const user = await renderOpen({ onCreateList });
 
       await openCreateDialog(user);
 
@@ -216,8 +192,7 @@ describe('ListSelector', () => {
 
     it('should close the create dialog on CANCEL without creating', async () => {
       const onCreateList = vi.fn();
-      const user = userEvent.setup();
-      render(<ListSelector {...defaultProps} onCreateList={onCreateList} />);
+      const user = await renderOpen({ onCreateList });
 
       await openCreateDialog(user);
       await user.click(screen.getByRole('button', { name: 'CANCEL' }));
@@ -230,9 +205,8 @@ describe('ListSelector', () => {
   describe('delete list', () => {
     it('should call onDeleteList directly when the list is empty and is not the only list', async () => {
       const onDeleteList = vi.fn();
-      const user = userEvent.setup();
       // list-2 has 0 names and there are 2 lists total
-      render(<ListSelector {...defaultProps} onDeleteList={onDeleteList} />);
+      const user = await renderOpen({ onDeleteList });
 
       const deleteButton = screen.getByRole('button', { name: /delete class 1b/i });
       await user.click(deleteButton);
@@ -240,10 +214,10 @@ describe('ListSelector', () => {
       expect(onDeleteList).toHaveBeenCalledWith('list-2');
     });
 
-    it('should disable the delete button when only one list exists', () => {
+    it('should disable the delete button when only one list exists', async () => {
       const singleList = [mockLists[0]];
       // activeListId=null so delete button is rendered for the single list
-      render(<ListSelector {...defaultProps} lists={singleList} activeListId={null} />);
+      await renderOpen({ lists: singleList, activeListId: null });
 
       const deleteButton = screen.getByRole('button', { name: /delete class 1a/i });
       expect(deleteButton).toBeDisabled();
@@ -251,7 +225,6 @@ describe('ListSelector', () => {
 
     it('should show confirmation dialog when deleting a list holding a single name', async () => {
       const onDeleteList = vi.fn();
-      const user = userEvent.setup();
       const listWithOneName: NameList = {
         history: [],
         id: 'list-2',
@@ -261,7 +234,7 @@ describe('ListSelector', () => {
         updatedAt: new Date(),
       };
       const listsWithNames = [mockLists[0], listWithOneName];
-      render(<ListSelector {...defaultProps} lists={listsWithNames} onDeleteList={onDeleteList} />);
+      const user = await renderOpen({ lists: listsWithNames, onDeleteList });
 
       const deleteButton = screen.getByRole('button', { name: /delete class 1b/i });
       await user.click(deleteButton);
@@ -274,7 +247,6 @@ describe('ListSelector', () => {
     });
 
     it('should pluralize the name count in the confirmation copy', async () => {
-      const user = userEvent.setup();
       const listWithNames: NameList = {
         history: [],
         id: 'list-2',
@@ -283,7 +255,7 @@ describe('ListSelector', () => {
         createdAt: new Date(),
         updatedAt: new Date(),
       };
-      render(<ListSelector {...defaultProps} lists={[mockLists[0], listWithNames]} />);
+      const user = await renderOpen({ lists: [mockLists[0], listWithNames] });
 
       await user.click(screen.getByRole('button', { name: /delete class 1b/i }));
 
@@ -294,7 +266,6 @@ describe('ListSelector', () => {
 
     it('should call onDeleteList when confirming deletion of a list with names', async () => {
       const onDeleteList = vi.fn();
-      const user = userEvent.setup();
       const listWithManyNames: NameList = {
         history: [],
         id: 'list-2',
@@ -304,9 +275,7 @@ describe('ListSelector', () => {
         updatedAt: new Date(),
       };
       const listsWithManyNames = [mockLists[0], listWithManyNames];
-      render(
-        <ListSelector {...defaultProps} lists={listsWithManyNames} onDeleteList={onDeleteList} />
-      );
+      const user = await renderOpen({ lists: listsWithManyNames, onDeleteList });
 
       const deleteButton = screen.getByRole('button', { name: /delete class 1b/i });
       await user.click(deleteButton);
@@ -319,7 +288,6 @@ describe('ListSelector', () => {
     });
 
     it('should close the confirmation dialog when cancelled', async () => {
-      const user = userEvent.setup();
       const listWithManyNames: NameList = {
         history: [],
         id: 'list-2',
@@ -329,7 +297,7 @@ describe('ListSelector', () => {
         updatedAt: new Date(),
       };
       const listsWithManyNames = [mockLists[0], listWithManyNames];
-      render(<ListSelector {...defaultProps} lists={listsWithManyNames} />);
+      const user = await renderOpen({ lists: listsWithManyNames });
 
       const deleteButton = screen.getByRole('button', { name: /delete class 1b/i });
       await user.click(deleteButton);
@@ -345,8 +313,7 @@ describe('ListSelector', () => {
 
   describe('rename list (edit mode)', () => {
     it('should show a text input when the edit button is clicked', async () => {
-      const user = userEvent.setup();
-      render(<ListSelector {...defaultProps} />);
+      const user = await renderOpen();
 
       const editButton = screen.getByRole('button', { name: /edit class 1b/i });
       await user.click(editButton);
@@ -358,8 +325,7 @@ describe('ListSelector', () => {
 
     it('should call onRenameList and exit edit mode when Enter is pressed', async () => {
       const onRenameList = vi.fn();
-      const user = userEvent.setup();
-      render(<ListSelector {...defaultProps} onRenameList={onRenameList} />);
+      const user = await renderOpen({ onRenameList });
 
       const editButton = screen.getByRole('button', { name: /edit class 1b/i });
       await user.click(editButton);
@@ -375,8 +341,7 @@ describe('ListSelector', () => {
 
     it('should exit edit mode without calling onRenameList when Escape is pressed', async () => {
       const onRenameList = vi.fn();
-      const user = userEvent.setup();
-      render(<ListSelector {...defaultProps} onRenameList={onRenameList} />);
+      const user = await renderOpen({ onRenameList });
 
       const editButton = screen.getByRole('button', { name: /edit class 1b/i });
       await user.click(editButton);
@@ -392,10 +357,9 @@ describe('ListSelector', () => {
       expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     });
 
-    it('should call onRenameList and exit edit mode when input loses focus', async () => {
+    it('should call onRenameList and exit edit mode on input blur', async () => {
       const onRenameList = vi.fn();
-      const user = userEvent.setup();
-      render(<ListSelector {...defaultProps} onRenameList={onRenameList} />);
+      const user = await renderOpen({ onRenameList });
 
       const editButton = screen.getByRole('button', { name: /edit class 1b/i });
       await user.click(editButton);
@@ -403,9 +367,39 @@ describe('ListSelector', () => {
       const input = screen.getByRole('textbox');
       await user.clear(input);
       await user.type(input, 'Blurred Name');
-      await user.tab();
+      fireEvent.blur(input);
 
       expect(onRenameList).toHaveBeenCalledWith('list-2', 'Blurred Name');
+      expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    });
+
+    it('should save the rename and leave edit mode when clicking outside the menu', async () => {
+      const onRenameList = vi.fn();
+      const user = await renderOpen({ onRenameList });
+      await user.click(screen.getByRole('button', { name: /edit class 1b/i }));
+      const input = screen.getByRole('textbox');
+      await user.clear(input);
+      await user.type(input, 'Outside Name');
+
+      // The open menu blocks pointer events on the page, so skip that check to click outside it
+      await userEvent.setup({ pointerEventsCheck: 0 }).click(document.body);
+
+      expect(onRenameList).toHaveBeenCalledWith('list-2', 'Outside Name');
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+      await openMenu(user);
+      expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    });
+
+    it('should cancel the rename and leave edit mode when Escape closes the menu', async () => {
+      const onRenameList = vi.fn();
+      const user = await renderOpen({ onRenameList });
+      await user.click(screen.getByRole('button', { name: /edit class 1b/i }));
+      await user.type(screen.getByRole('textbox'), ' draft');
+
+      await user.keyboard('{Escape}');
+
+      expect(onRenameList).not.toHaveBeenCalled();
+      await openMenu(user);
       expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     });
   });

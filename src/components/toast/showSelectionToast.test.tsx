@@ -71,7 +71,6 @@ describe('showSelectionToast', () => {
     const factoryFn = vi.mocked(toast.custom).mock.calls[0][0] as (id: string) => React.ReactNode;
 
     const element = factoryFn('test-toast-id');
-    expect(element).toBeDefined();
 
     const { getByRole } = render(element as React.ReactElement);
     getByRole('button', { name: /dismiss/i }).click();

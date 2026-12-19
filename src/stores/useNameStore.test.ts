@@ -433,7 +433,7 @@ describe('useNameStore', () => {
         nameValue,
         listId: state.activeListId,
       });
-      expect(record.id).toBeDefined();
+      expect(record.id).toEqual(expect.any(String));
       expect(record.timestamp).toBeInstanceOf(Date);
     });
 
@@ -536,7 +536,7 @@ describe('useNameStore', () => {
       state.selectName(name.id, 'wheel');
 
       const stored = localStorage.getItem('radial-randomizer-v1-state');
-      expect(stored).toBeDefined();
+      expect(stored).not.toBeNull();
       const parsed = JSON.parse(stored!);
       expect(parsed.state.lists[0].history).toHaveLength(1);
       expect(parsed.state.history).toBeUndefined();

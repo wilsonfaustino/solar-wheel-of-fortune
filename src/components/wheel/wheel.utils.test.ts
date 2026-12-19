@@ -289,6 +289,59 @@ describe('calculateTargetRotation', () => {
     });
   });
 
+  describe('Fairness', () => {
+    const DRAW_RANGE = 2 ** 32;
+
+    const mockRawDraws = (draws: number[]) => {
+      let callIndex = 0;
+      vi.spyOn(crypto, 'getRandomValues').mockImplementation(
+        <T extends ArrayBufferView | null>(target: T): T => {
+          (target as unknown as Uint32Array)[0] = draws[callIndex % draws.length];
+          callIndex++;
+          return target;
+        }
+      );
+    };
+
+    const firstDrawForSlot = (slot: number, slotCount: number) =>
+      Math.ceil((slot * DRAW_RANGE) / slotCount);
+
+    const indexForDraw = (draw: number, namesLength: number, selectableIndices?: number[]) => {
+      mockRawDraws([0, draw]);
+      return calculateTargetRotation(0, namesLength, selectableIndices).finalIndex;
+    };
+
+    const drawsInSlot = (slot: number, slotCount: number) => {
+      const firstDraw = firstDrawForSlot(slot, slotCount);
+      const lastDraw = firstDrawForSlot(slot + 1, slotCount) - 1;
+      const quarterSpan = Math.floor((lastDraw - firstDraw) / 4);
+      return [
+        firstDraw,
+        firstDraw + quarterSpan,
+        firstDraw + 2 * quarterSpan,
+        lastDraw - 1,
+        lastDraw,
+      ];
+    };
+
+    it.each([2, 3, 7, 12, 24])('should give each of %i names an equal share of draws', (count) => {
+      for (let slot = 0; slot < count; slot++) {
+        for (const draw of drawsInSlot(slot, count)) {
+          expect(indexForDraw(draw, count)).toBe(slot);
+        }
+      }
+    });
+
+    it('should give each selectable name an equal share of draws', () => {
+      const selectableIndices = [1, 4, 9];
+      selectableIndices.forEach((nameIndex, slot) => {
+        for (const draw of drawsInSlot(slot, selectableIndices.length)) {
+          expect(indexForDraw(draw, 12, selectableIndices)).toBe(nameIndex);
+        }
+      });
+    });
+  });
+
   describe('Selectable indices', () => {
     it('should only return an index from the selectable list', () => {
       for (const randomValue of [0, 0.25, 0.5, 0.75, 0.999]) {
