@@ -138,6 +138,9 @@ jobs:
     runs-on: ubuntu-24.04
     needs: [lint, typecheck, changes]
     if: needs.changes.outputs.e2e-needed == 'true'
+    # Ships Chromium and its system libraries. The tag must match @playwright/test in bun.lockb
+    container:
+      image: mcr.microsoft.com/playwright:v1.57.0-noble
     steps:
       - name: Checkout code
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
@@ -149,9 +152,6 @@ jobs:
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
-
-      - name: Install Playwright browsers
-        run: bunx playwright install chromium --with-deps
 
       - name: Run Playwright tests
         run: bun run test:e2e
