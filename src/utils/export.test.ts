@@ -124,6 +124,49 @@ describe('Export Utilities', () => {
     });
   });
 
+  describe('exported text', () => {
+    const EXPECTED_CSV = [
+      'name,timestamp,list_id',
+      'ALICE,2024-12-10T10:00:00.000Z,list-1',
+      'BOB,2024-12-10T10:05:00.000Z,list-1',
+      'CHARLIE,2024-12-10T10:10:00.000Z,list-1',
+    ].join('\n');
+
+    const EXPECTED_JSON = `{
+  "metadata": {
+    "exportDate": "2026-03-04T10:00:00.000Z",
+    "totalRecords": 1,
+    "format": "selection-history-v1"
+  },
+  "records": [
+    {
+      "id": "1",
+      "nameId": "name-1",
+      "nameValue": "ALICE",
+      "listId": "list-1",
+      "timestamp": "2024-12-10T10:00:00.000Z",
+      "sessionId": "session-1",
+      "spinDuration": 2000
+    }
+  ]
+}`;
+
+    it('should write the same CSV text as before timestamps became ISO strings', () => {
+      exportToCSV(mockRecords, 'test.csv');
+
+      expect(createdBlobContent[0]).toBe(EXPECTED_CSV);
+    });
+
+    it('should write the same JSON text as before timestamps became ISO strings', () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-03-04T10:00:00Z'));
+
+      exportToJSON(mockRecords.slice(0, 1), 'test.json');
+
+      expect(createdBlobContent[0]).toBe(EXPECTED_JSON);
+    });
+  });
+
   describe('default filename', () => {
     it.each([
       ['csv', exportToCSV],

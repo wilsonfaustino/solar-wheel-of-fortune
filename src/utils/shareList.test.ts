@@ -63,6 +63,59 @@ describe('shareList', () => {
     expect(parsed.events[0]).toMatchObject({ name: 'Demo', start: '2026-02-10' });
   });
 
+  it('writes the same share text as before dates became ISO strings', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-03-04T10:00:00Z'));
+    const content = captureExport();
+    vi.useRealTimers();
+
+    expect(content).toBe(`{
+  "metadata": {
+    "exportDate": "2026-03-04T10:00:00.000Z",
+    "format": "name-list-v2",
+    "includesState": true
+  },
+  "list": {
+    "title": "Squad A",
+    "names": [
+      {
+        "value": "ALICE",
+        "weight": 1,
+        "isExcluded": true,
+        "selectionCount": 3,
+        "lastSelectedAt": "2026-02-01T00:00:00.000Z"
+      }
+    ],
+    "cycles": [
+      {
+        "id": "c1",
+        "name": "Q1",
+        "start": "2026-01-01",
+        "end": "2026-03-31",
+        "cooldownWeeks": 2
+      }
+    ],
+    "events": [
+      {
+        "id": "e1",
+        "name": "Demo",
+        "start": "2026-02-10",
+        "end": "2026-02-11"
+      }
+    ],
+    "history": [
+      {
+        "nameValue": "ALICE",
+        "timestamp": "2026-02-01T00:00:00.000Z",
+        "sessionId": "s1",
+        "spinDuration": 4000,
+        "selectionMethod": "wheel"
+      }
+    ]
+  }
+}`);
+  });
+
   it('keeps selection state and the list history', () => {
     const parsed = parseSharedList(captureExport());
 
