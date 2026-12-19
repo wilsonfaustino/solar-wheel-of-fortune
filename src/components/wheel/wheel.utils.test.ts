@@ -289,6 +289,52 @@ describe('calculateTargetRotation', () => {
     });
   });
 
+  describe('Fairness', () => {
+    const DRAW_RANGE = 2 ** 32;
+
+    const mockRawDraws = (draws: number[]) => {
+      let callIndex = 0;
+      vi.spyOn(crypto, 'getRandomValues').mockImplementation(
+        <T extends ArrayBufferView | null>(target: T): T => {
+          (target as unknown as Uint32Array)[0] = draws[callIndex % draws.length];
+          callIndex++;
+          return target;
+        }
+      );
+    };
+
+    const firstDrawForSlot = (slot: number, slotCount: number) =>
+      Math.ceil((slot * DRAW_RANGE) / slotCount);
+
+    const indexForDraw = (draw: number, namesLength: number, selectableIndices?: number[]) => {
+      mockRawDraws([0, draw]);
+      return calculateTargetRotation(0, namesLength, selectableIndices).finalIndex;
+    };
+
+    it.each([2, 3, 7, 12, 24])('should give each of %i names an equal share of draws', (count) => {
+      const slotWidths = [];
+      for (let slot = 0; slot < count; slot++) {
+        const firstDraw = firstDrawForSlot(slot, count);
+        const lastDraw = firstDrawForSlot(slot + 1, count) - 1;
+        expect(indexForDraw(firstDraw, count)).toBe(slot);
+        expect(indexForDraw(lastDraw, count)).toBe(slot);
+        slotWidths.push(lastDraw - firstDraw + 1);
+      }
+
+      expect(Math.max(...slotWidths) - Math.min(...slotWidths)).toBeLessThanOrEqual(1);
+    });
+
+    it('should give each selectable name an equal share of draws', () => {
+      const selectableIndices = [1, 4, 9];
+      selectableIndices.forEach((nameIndex, slot) => {
+        const firstDraw = firstDrawForSlot(slot, selectableIndices.length);
+        const lastDraw = firstDrawForSlot(slot + 1, selectableIndices.length) - 1;
+        expect(indexForDraw(firstDraw, 12, selectableIndices)).toBe(nameIndex);
+        expect(indexForDraw(lastDraw, 12, selectableIndices)).toBe(nameIndex);
+      });
+    });
+  });
+
   describe('Selectable indices', () => {
     it('should only return an index from the selectable list', () => {
       for (const randomValue of [0, 0.25, 0.5, 0.75, 0.999]) {
