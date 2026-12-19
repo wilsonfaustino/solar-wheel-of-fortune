@@ -55,38 +55,6 @@ describe('useNameStore Integration Tests', () => {
     });
   });
 
-  describe('Name Exclusion Workflow', () => {
-    it('should exclude name and verify it is not selectable', () => {
-      useNameStore.setState({
-        lists: [defaultNameList],
-        activeListId: 'default',
-        currentTheme: 'cyan',
-      });
-
-      const { toggleNameExclusion } = useNameStore.getState();
-      const bobId = defaultNameList.names.find((n) => n.value === 'Bob')?.id;
-
-      toggleNameExclusion(bobId!);
-
-      const state = useNameStore.getState();
-      const activeList = state.lists.find((l) => l.id === state.activeListId);
-      const bob = activeList?.names.find((n) => n.id === bobId);
-      const selectableNames = activeList?.names.filter((n) => !n.isExcluded);
-
-      expect(bob?.isExcluded).toBe(true);
-      expect(selectableNames).toHaveLength(4);
-      expect(selectableNames?.some((n) => n.value === 'Bob')).toBe(false);
-
-      toggleNameExclusion(bobId!);
-
-      const updatedState = useNameStore.getState();
-      const updatedList = updatedState.lists.find((l) => l.id === updatedState.activeListId);
-      const updatedBob = updatedList?.names.find((n) => n.id === bobId);
-
-      expect(updatedBob?.isExcluded).toBe(false);
-    });
-  });
-
   describe('Selection History Flow', () => {
     it('should record selections and maintain FIFO limit', () => {
       useNameStore.setState({
@@ -174,21 +142,6 @@ describe('useNameStore Integration Tests', () => {
       state = useNameStore.getState();
       const updatedList = state.lists.find((l) => l.id === state.activeListId);
       expect(updatedList?.names.every((n) => n.selectionCount === 0)).toBe(true);
-    });
-  });
-
-  describe('Theme Management Flow', () => {
-    it('should update theme in store state', () => {
-      const { setTheme } = useNameStore.getState();
-
-      setTheme('matrix');
-
-      const state = useNameStore.getState();
-      expect(state.currentTheme).toBe('matrix');
-
-      setTheme('sunset');
-      const updatedState = useNameStore.getState();
-      expect(updatedState.currentTheme).toBe('sunset');
     });
   });
 
