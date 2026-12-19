@@ -3,11 +3,11 @@ import { memo } from 'react';
 import { useShallow } from 'zustand/shallow';
 import { cn } from '@/lib/utils';
 import { THEMES } from '../../constants/themes';
-import { useNameStore } from '../../stores/useNameStore';
+import { useSettingsStore } from '../../stores/useSettingsStore';
 import type { Theme } from '../../types/theme';
 
 function ThemeSwitcherComponent() {
-  const { currentTheme, setTheme } = useNameStore(
+  const { currentTheme, setTheme } = useSettingsStore(
     useShallow((state) => ({
       currentTheme: state.currentTheme,
       setTheme: state.setTheme,

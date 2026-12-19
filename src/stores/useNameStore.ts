@@ -2,7 +2,6 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { immer } from 'zustand/middleware/immer';
 import { DEFAULT_NAMES } from '../constants/defaults';
-import { DEFAULT_THEME } from '../constants/themes';
 import type { UnavailabilityIconId } from '../constants/unavailability';
 import type {
   Cycle,
@@ -12,9 +11,10 @@ import type {
   SelectionRecord,
   SpecialEvent,
 } from '../types/name';
-import type { Theme } from '../types/theme';
 import { filterValidNames, isUnavailableToday } from '../utils/name';
 import type { ParsedSharedList } from '../utils/shareList';
+// Loads first so the settings store copies the legacy theme before this store rewrites its saved value.
+import './useSettingsStore';
 
 function generateId(): string {
   return crypto.randomUUID();
@@ -56,7 +56,7 @@ function keepLatestRecords(history: SelectionRecord[]): SelectionRecord[] {
 
 const STORE_VERSION = 1;
 
-type PersistedState = Pick<NameState, 'lists' | 'activeListId' | 'currentTheme'>;
+type PersistedState = Pick<NameState, 'lists' | 'activeListId'>;
 
 /** Version 0 kept one global history array; version 1 keeps each list's records inside the list. */
 function migrateToPerListHistory(persisted: Record<string, unknown>): Record<string, unknown> {
@@ -78,7 +78,6 @@ initialList.names = DEFAULT_NAMES.map(createName);
 interface NameState {
   lists: NameList[];
   activeListId: string | null;
-  currentTheme: Theme;
 }
 
 interface NameActions {
@@ -104,7 +103,6 @@ interface NameActions {
   selectName: (nameId: string, selectionMethod: SelectionMethod) => void;
   clearHistory: () => void;
   deleteHistoryItem: (id: string) => void;
-  setTheme: (theme: Theme) => void;
   addCycle: (cycle: Omit<Cycle, 'id'>) => void;
   updateCycle: (cycleId: string, updates: Partial<Omit<Cycle, 'id'>>) => void;
   deleteCycle: (cycleId: string) => void;
@@ -254,7 +252,6 @@ function createNameStore(set: (recipe: (draft: NameState) => void) => void): Nam
   return {
     lists: [initialList],
     activeListId: initialList.id,
-    currentTheme: DEFAULT_THEME,
 
     addCycle: (cycle) =>
       withActiveList((list) => {
@@ -429,12 +426,6 @@ function createNameStore(set: (recipe: (draft: NameState) => void) => void): Nam
         if (activeList) activeList.history = activeList.history.filter((item) => item.id !== id);
       });
     },
-
-    setTheme: (theme: Theme) => {
-      set((draft) => {
-        draft.currentTheme = theme;
-      });
-    },
   };
 }
 
@@ -445,7 +436,6 @@ export const useNameStore = create<NameStore>()(
     partialize: (state): PersistedState => ({
       lists: state.lists,
       activeListId: state.activeListId,
-      currentTheme: state.currentTheme,
     }),
     migrate: (persisted, version) => {
       let state = persisted as Record<string, unknown>;

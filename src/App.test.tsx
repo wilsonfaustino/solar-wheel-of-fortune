@@ -1,11 +1,11 @@
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import App from './App';
-import { useNameStore } from './stores/useNameStore';
+import { useSettingsStore } from './stores/useSettingsStore';
 
 describe('App - Instruction Text Glitch Effect', () => {
   beforeEach(() => {
-    useNameStore.setState({ currentTheme: 'cyan' });
+    useSettingsStore.setState({ currentTheme: 'cyan' });
   });
 
   test('renders instruction text normally with cyan theme', () => {
@@ -22,8 +22,7 @@ describe('App - Instruction Text Glitch Effect', () => {
   });
 
   test('renders instruction text normally with sunset theme', () => {
-    useNameStore.setState({
-      ...useNameStore.getState(),
+    useSettingsStore.setState({
       currentTheme: 'sunset',
     });
 
@@ -35,8 +34,7 @@ describe('App - Instruction Text Glitch Effect', () => {
   });
 
   test('applies glitch effect with matrix theme', () => {
-    useNameStore.setState({
-      ...useNameStore.getState(),
+    useSettingsStore.setState({
       currentTheme: 'matrix',
     });
 
@@ -64,7 +62,7 @@ describe('App - Theme Favicon', () => {
     faviconLink = document.createElement('link');
     faviconLink.rel = 'icon';
     document.head.appendChild(faviconLink);
-    useNameStore.setState({ currentTheme: 'cyan' });
+    useSettingsStore.setState({ currentTheme: 'cyan' });
   });
 
   afterEach(() => {
@@ -76,7 +74,7 @@ describe('App - Theme Favicon', () => {
     expect(decodeURIComponent(faviconLink.href)).toContain('fill="#00FFFF"');
 
     act(() => {
-      useNameStore.setState({ currentTheme: 'sunset' });
+      useSettingsStore.setState({ currentTheme: 'sunset' });
     });
     expect(decodeURIComponent(faviconLink.href)).toContain('fill="#FF6B35"');
   });

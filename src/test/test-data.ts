@@ -83,5 +83,4 @@ export const mockInitialState = {
     },
   ],
   activeListId: 'test-list-1',
-  currentTheme: 'cyan' as const,
 };

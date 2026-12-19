@@ -1,10 +1,10 @@
 import { Github } from 'lucide-react';
 import { AUTHOR_NAME } from '../constants/defaults';
-import { useNameStore } from '../stores/useNameStore';
+import { useSettingsStore } from '../stores/useSettingsStore';
 import { GlitchText } from './ui/GlitchText';
 
 export const Footer = () => {
-  const currentTheme = useNameStore((state) => state.currentTheme);
+  const currentTheme = useSettingsStore((state) => state.currentTheme);
   const isMatrixTheme = currentTheme === 'matrix';
 
   return (

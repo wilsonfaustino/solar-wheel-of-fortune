@@ -124,6 +124,17 @@ describe('useSettingsStore', () => {
     });
   });
 
+  describe('setTheme', () => {
+    test('should switch between all 3 themes', () => {
+      const { setTheme } = useSettingsStore.getState();
+
+      for (const theme of ['cyan', 'matrix', 'sunset'] as const) {
+        setTheme(theme);
+        expect(useSettingsStore.getState().currentTheme).toBe(theme);
+      }
+    });
+  });
+
   describe('settings independence', () => {
     test('changing autoExclude should not affect clearSelection', () => {
       const { setAutoExclude, setClearSelectionAfterExclude } = useSettingsStore.getState();

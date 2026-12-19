@@ -858,43 +858,6 @@ describe('useNameStore', () => {
     });
   });
 
-  describe('Theme Management', () => {
-    it('should set theme and update state', () => {
-      const { setTheme } = useNameStore.getState();
-
-      setTheme('matrix');
-
-      const state = useNameStore.getState();
-      expect(state.currentTheme).toBe('matrix');
-    });
-
-    it('should persist theme to localStorage', () => {
-      const { setTheme } = useNameStore.getState();
-
-      setTheme('sunset');
-
-      const state = useNameStore.getState();
-      expect(state.currentTheme).toBe('sunset');
-    });
-
-    it('should switch between all 3 themes', () => {
-      const { setTheme } = useNameStore.getState();
-      const themes = ['cyan', 'matrix', 'sunset'] as const;
-
-      themes.forEach((theme) => {
-        setTheme(theme);
-        expect(useNameStore.getState().currentTheme).toBe(theme);
-      });
-    });
-
-    it('should default to cyan theme', () => {
-      useNameStore.setState(mockInitialState);
-
-      const state = useNameStore.getState();
-      expect(state.currentTheme).toBe('cyan');
-    });
-  });
-
   describe('cycle actions', () => {
     const baseCycle = { name: 'Cycle 2', start: '2026-08-11', end: '2026-10-02', cooldownWeeks: 2 };
 
