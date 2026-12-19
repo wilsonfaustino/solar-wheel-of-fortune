@@ -42,6 +42,7 @@ const mockRecords: SelectionRecord[] = [
 describe('Export Utilities', () => {
   let createdBlobContent: string[] = [];
   let blobType: string = '';
+  let mockLink: MockLink;
 
   beforeEach(() => {
     createdBlobContent = [];
@@ -64,13 +65,14 @@ describe('Export Utilities', () => {
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mock-url');
     vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
 
-    const mockLink: MockLink = { href: '', download: '', click: vi.fn(), remove: vi.fn() };
+    mockLink = { href: '', download: '', click: vi.fn(), remove: vi.fn() };
     vi.spyOn(document, 'createElement').mockReturnValue(mockLink as unknown as HTMLElement);
     vi.spyOn(document.body, 'appendChild').mockImplementation(() => mockLink as unknown as Node);
     vi.spyOn(document.body, 'removeChild').mockImplementation(() => mockLink as unknown as Node);
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
@@ -122,6 +124,20 @@ describe('Export Utilities', () => {
     });
   });
 
+  describe('default filename', () => {
+    it.each([
+      ['csv', exportToCSV],
+      ['json', exportToJSON],
+    ] as const)('should name a %s export with the current day', (extension, exportRecords) => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-03-04T10:00:00Z'));
+
+      exportRecords(mockRecords);
+
+      expect(mockLink.download).toBe(`selections_2026-03-04.${extension}`);
+    });
+  });
+
   describe('exportToJSON', () => {
     it('should format records as valid JSON', () => {
       exportToJSON(mockRecords, 'test.json');
@@ -135,8 +151,7 @@ describe('Export Utilities', () => {
       const jsonContent = createdBlobContent[0];
       const data = JSON.parse(jsonContent);
 
-      expect(data.metadata).toBeDefined();
-      expect(data.metadata.exportDate).toBeDefined();
+      expect(new Date(data.metadata.exportDate).toISOString()).toBe(data.metadata.exportDate);
       expect(data.metadata.totalRecords).toBe(3);
       expect(data.metadata.format).toBe('selection-history-v1');
     });
