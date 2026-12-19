@@ -18,8 +18,8 @@ describe('useNameStore Integration Tests', () => {
       const teamAId = useNameStore.getState().lists.find((l) => l.title === 'Team A')?.id;
       const teamBId = useNameStore.getState().lists.find((l) => l.title === 'Team B')?.id;
 
-      expect(teamAId).toBeDefined();
-      expect(teamBId).toBeDefined();
+      expect(teamAId).toEqual(expect.any(String));
+      expect(teamBId).toEqual(expect.any(String));
 
       setActiveList(teamAId!);
       addName('Alice');

@@ -89,23 +89,23 @@ describe('RadialWheel', () => {
     expect(container.querySelector('svg')).toBeInTheDocument();
   });
 
-  it('should expose spin method via ref', () => {
+  it('should remove the selected highlight when clearSelection is called via ref', () => {
     const wheelRef = createRef<RadialWheelRef>();
-    render(<RadialWheel ref={wheelRef} names={MOCK_NAMES} onSelect={vi.fn()} />);
-    expect(wheelRef.current?.spin).toBeDefined();
-    expect(typeof wheelRef.current?.spin).toBe('function');
-  });
-
-  it('should expose clearSelection method via ref', () => {
-    const wheelRef = createRef<RadialWheelRef>();
-    render(<RadialWheel ref={wheelRef} names={MOCK_NAMES} onSelect={vi.fn()} />);
-    expect(wheelRef.current?.clearSelection).toBeDefined();
-    expect(typeof wheelRef.current?.clearSelection).toBe('function');
+    render(<RadialWheel ref={wheelRef} names={[MOCK_NAMES[0]]} onSelect={vi.fn()} />);
+    act(() => {
+      wheelRef.current?.spin();
+    });
+    const mockDiv = vi.mocked(m.div);
+    act(() => {
+      (mockDiv.mock.calls[mockDiv.mock.calls.length - 1][0].onAnimationComplete as () => void)();
+    });
+    expect(screen.getByText('Alice')).toHaveAttribute('fill', 'var(--color-accent)');
 
     act(() => {
       wheelRef.current?.clearSelection();
     });
-    // clearSelection sets selectedIndex to null — no error thrown confirms it works
+
+    expect(screen.getByText('Alice')).toHaveAttribute('fill', 'var(--color-text)');
   });
 
   it('should not call onSelect when spin is called with empty names list', () => {
@@ -187,7 +187,7 @@ describe('RadialWheel', () => {
     const lastCallProps = mockDiv.mock.calls[mockDiv.mock.calls.length - 1][0];
     const onAnimationComplete = lastCallProps.onAnimationComplete as (() => void) | undefined;
 
-    expect(onAnimationComplete).toBeDefined();
+    expect(onAnimationComplete).toBeTypeOf('function');
 
     act(() => {
       onAnimationComplete?.();
