@@ -372,5 +372,35 @@ describe('ListSelector', () => {
       expect(onRenameList).toHaveBeenCalledWith('list-2', 'Blurred Name');
       expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     });
+
+    it('should save the rename and leave edit mode when clicking outside the menu', async () => {
+      const onRenameList = vi.fn();
+      const user = await renderOpen({ onRenameList });
+      await user.click(screen.getByRole('button', { name: /edit class 1b/i }));
+      const input = screen.getByRole('textbox');
+      await user.clear(input);
+      await user.type(input, 'Outside Name');
+
+      // The open menu blocks pointer events on the page, so skip that check to click outside it
+      await userEvent.setup({ pointerEventsCheck: 0 }).click(document.body);
+
+      expect(onRenameList).toHaveBeenCalledWith('list-2', 'Outside Name');
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+      await openMenu(user);
+      expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    });
+
+    it('should cancel the rename and leave edit mode when Escape closes the menu', async () => {
+      const onRenameList = vi.fn();
+      const user = await renderOpen({ onRenameList });
+      await user.click(screen.getByRole('button', { name: /edit class 1b/i }));
+      await user.type(screen.getByRole('textbox'), ' draft');
+
+      await user.keyboard('{Escape}');
+
+      expect(onRenameList).not.toHaveBeenCalled();
+      await openMenu(user);
+      expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    });
   });
 });

@@ -1,7 +1,7 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { ChevronDown, Edit2, Plus, Trash2 } from 'lucide-react';
-import { memo, useState } from 'react';
+import { memo, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { selectActiveList } from '../../stores/useNameStore';
 import type { NameList } from '../../types/name';
@@ -37,6 +37,7 @@ function ListSelectorComponent({
   onRenameList,
 }: Readonly<ListSelectorProps>) {
   const [editingId, setEditingId] = useState<string | null>(null);
+  const renameInputRef = useRef<HTMLInputElement>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<{
     listId: string;
     title: string;
@@ -81,6 +82,18 @@ function ListSelectorComponent({
     }
   };
 
+  // The menu unmounts the rename input without a blur, so save the draft before it closes
+  const savePendingRename = () => {
+    if (!editingId || !renameInputRef.current) return;
+    onRenameList(editingId, renameInputRef.current.value);
+    setEditingId(null);
+  };
+
+  // Radix handles Escape before the input does, so leave edit mode on every close
+  const handleMenuOpenChange = (open: boolean) => {
+    if (!open) setEditingId(null);
+  };
+
   const handleConfirmDelete = () => {
     if (deleteConfirm && deleteConfirm.listId !== 'error') {
       onDeleteList(deleteConfirm.listId);
@@ -89,7 +102,7 @@ function ListSelectorComponent({
   };
 
   return (
-    <DropdownMenu.Root>
+    <DropdownMenu.Root onOpenChange={handleMenuOpenChange}>
       <DropdownMenu.Trigger asChild>
         <Button
           type="button"
@@ -113,6 +126,7 @@ function ListSelectorComponent({
           className="w-(--radix-dropdown-menu-trigger-width) mt-2 backdrop-blur-sm z-50 max-h-80 overflow-y-auto scrollbar-themed bg-black/90 border border-border-light focus:outline-none"
           align="start"
           sideOffset={8}
+          onInteractOutside={savePendingRename}
         >
           {/* List Items */}
           {lists.map((list) => (
@@ -126,6 +140,7 @@ function ListSelectorComponent({
               {editingId === list.id ? (
                 <div className="px-4 py-3">
                   <input
+                    ref={renameInputRef}
                     type="text"
                     defaultValue={list.title}
                     className="w-full px-2 py-1 font-mono text-sm focus:outline-none bg-black/50 border border-accent text-text/50 focus:shadow-accent focus:shadow-xs"
