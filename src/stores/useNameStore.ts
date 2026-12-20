@@ -113,8 +113,10 @@ function migrateDropEmptyFields(persisted: Record<string, unknown>): Record<stri
     ...persisted,
     lists: lists.map((list) => ({
       ...list,
-      names: (list.names as SavedName[]).map(({ categoryId: _categoryId, ...name }) => name),
-      history: (list.history as SavedRecord[]).map(
+      names: ((list.names ?? []) as SavedName[]).map(
+        ({ categoryId: _categoryId, ...name }) => name
+      ),
+      history: ((list.history ?? []) as SavedRecord[]).map(
         ({ sessionId: _sessionId, spinDuration: _spinDuration, ...record }) => record
       ),
     })),

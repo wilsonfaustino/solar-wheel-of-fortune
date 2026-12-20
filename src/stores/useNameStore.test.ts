@@ -862,6 +862,26 @@ describe('useNameStore', () => {
       expect(list.history[0]).toMatchObject({ id: 'saved', selectionMethod: 'wheel' });
     });
 
+    it('should load a version 2 list that has no names or history', async () => {
+      localStorage.setItem(
+        STORE_KEY,
+        JSON.stringify({
+          state: {
+            lists: [{ id: 'list-a', title: 'List A', createdAt: SAVED_DAY, updatedAt: SAVED_DAY }],
+            activeListId: 'list-a',
+          },
+          version: 2,
+        })
+      );
+      await useNameStore.persist.rehydrate();
+
+      expect(useNameStore.getState().lists[0]).toMatchObject({
+        id: 'list-a',
+        names: [],
+        history: [],
+      });
+    });
+
     it('should write version 3 without the removed fields', async () => {
       await rehydrateVersionTwoState();
       useNameStore.getState().selectName('alice', 'wheel');

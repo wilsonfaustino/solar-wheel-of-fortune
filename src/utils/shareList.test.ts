@@ -1,3 +1,4 @@
+import { useNameStore } from '../stores/useNameStore';
 import type { NameList } from '../types/name';
 import { exportListToJSON, parseSharedList } from './shareList';
 
@@ -169,6 +170,12 @@ describe('shareList', () => {
     expect(parsed.history).toEqual([
       { nameValue: 'ALICE', timestamp: '2026-02-01T00:00:00.000Z', selectionMethod: 'wheel' },
     ]);
+
+    useNameStore.getState().importList(parsed);
+    const imported = useNameStore.getState().lists.find((entry) => entry.title === 'Older');
+    expect(imported?.names.map((name) => name.value)).toEqual(['ALICE']);
+    expect(imported?.history.map((record) => record.nameValue)).toEqual(['ALICE']);
+    expect(JSON.stringify(imported)).not.toMatch(/categoryId|sessionId|spinDuration/);
   });
 
   it('rejects files that are not shared lists', () => {
