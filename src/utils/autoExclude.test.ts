@@ -50,6 +50,23 @@ describe('scheduleAutoExclude', () => {
     expect(isExcluded('alice')).toBe(true);
   });
 
+  it('can finish exclusion before a new spin without firing the timer twice', () => {
+    const finish = scheduleAutoExclude('alice', clearSelection);
+    finish?.();
+    expect(isExcluded('alice')).toBe(true);
+    useNameStore.getState().toggleNameExclusion('alice');
+    vi.advanceTimersByTime(AUTO_EXCLUDE_DELAY_MS);
+    expect(isExcluded('alice')).toBe(false);
+  });
+
+  it('does not exclude a pick from before a round reset', () => {
+    useNameStore.getState().selectName('alice', 'wheel');
+    scheduleAutoExclude('alice', clearSelection);
+    useNameStore.getState().resetList();
+    vi.advanceTimersByTime(AUTO_EXCLUDE_DELAY_MS);
+    expect(isExcluded('alice')).toBe(false);
+  });
+
   it('should do nothing when the setting is off', () => {
     useSettingsStore.setState({ autoExcludeEnabled: false });
 
