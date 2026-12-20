@@ -35,3 +35,26 @@ describe('NameLabel opacity', () => {
     expect(renderLabel(false)).toHaveAttribute('opacity', String(LABEL_CONFIG.defaultOpacity));
   });
 });
+
+describe('NameLabel readability', () => {
+  it('abbreviates the spoke but keeps the full accessible name', () => {
+    const { container } = render(
+      <svg>
+        <title>Wheel</title>
+        <NameLabel name="MARIANA OLIVEIRA" index={0} totalNames={4} isSelected={false} />
+      </svg>
+    );
+    expect(container.querySelector('text')?.firstChild?.textContent).toBe('MARIANA O');
+    expect(container.querySelector('text')).toHaveAttribute('aria-label', 'MARIANA OLIVEIRA');
+  });
+
+  it('flips a label on the left after landing', () => {
+    const { container } = render(
+      <svg>
+        <title>Wheel</title>
+        <NameLabel name="ALEX" index={0} totalNames={4} rotation={-90} isSelected={false} />
+      </svg>
+    );
+    expect(container.querySelector('text')?.getAttribute('transform')).toContain('rotate(180)');
+  });
+});

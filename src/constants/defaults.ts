@@ -19,8 +19,8 @@ export const DEFAULT_NAMES = [
 ];
 
 export const WHEEL_CONFIG = {
-  circleRadius: 100,
-  lineLength: 120,
+  circleRadius: 123,
+  lineLength: 106,
   svgSize: 500,
   centerOffset: 250,
   minSpins: 5,
@@ -28,8 +28,7 @@ export const WHEEL_CONFIG = {
 } as const;
 
 export const LABEL_CONFIG = {
-  selectedFontSize: 24,
-  defaultFontSize: 13,
+  defaultFontSize: 16,
   defaultOpacity: 0.85,
   unavailableOpacity: 0.2,
 } as const;

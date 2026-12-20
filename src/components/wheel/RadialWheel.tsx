@@ -115,6 +115,7 @@ export const RadialWheel = forwardRef<RadialWheelRef, RadialWheelProps>(
                     name={name.value}
                     index={index}
                     totalNames={wheelNames.length}
+                    rotation={rotation}
                     isSelected={selectedIndex === index && !isUnavailable}
                     isUnavailable={isUnavailable}
                   />

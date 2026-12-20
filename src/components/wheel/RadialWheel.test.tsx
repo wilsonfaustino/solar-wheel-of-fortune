@@ -97,13 +97,19 @@ describe('RadialWheel', () => {
     act(() => {
       (mockDiv.mock.calls[mockDiv.mock.calls.length - 1][0].onAnimationComplete as () => void)();
     });
-    expect(screen.getByText('Alice')).toHaveAttribute('fill', 'var(--color-accent)');
+    expect(screen.getByText('Alice', { selector: 'text' })).toHaveAttribute(
+      'fill',
+      'var(--color-accent)'
+    );
 
     act(() => {
       wheelRef.current?.clearSelection();
     });
 
-    expect(screen.getByText('Alice')).toHaveAttribute('fill', 'var(--color-text)');
+    expect(screen.getByText('Alice', { selector: 'text' })).toHaveAttribute(
+      'fill',
+      'var(--color-text)'
+    );
   });
 
   it('should not call onSelect when spin is called with empty names list', () => {
@@ -220,8 +226,11 @@ describe('RadialWheel', () => {
       const names = [markUnavailable(MOCK_NAMES[0]), MOCK_NAMES[1]];
       render(<RadialWheel names={names} onSelect={vi.fn()} />);
 
-      expect(screen.getByText('Alice')).toHaveAttribute('data-unavailable', 'true');
-      expect(screen.getByText('Bob')).not.toHaveAttribute('data-unavailable');
+      expect(screen.getByText('Alice', { selector: 'text' })).toHaveAttribute(
+        'data-unavailable',
+        'true'
+      );
+      expect(screen.getByText('Bob', { selector: 'text' })).not.toHaveAttribute('data-unavailable');
     });
 
     it('should disable spin when every name is unavailable', () => {
@@ -289,14 +298,23 @@ describe('RadialWheel', () => {
         wheelRef.current?.spin();
       });
       completeAnimation();
-      expect(screen.getByText('Alice')).toHaveAttribute('fill', 'var(--color-accent)');
+      expect(screen.getByText('Alice', { selector: 'text' })).toHaveAttribute(
+        'fill',
+        'var(--color-accent)'
+      );
 
       rerender(
         <RadialWheel ref={wheelRef} names={[markUnavailable(MOCK_NAMES[0])]} onSelect={vi.fn()} />
       );
 
-      expect(screen.getByText('Alice')).toHaveAttribute('fill', 'var(--color-text)');
-      expect(screen.getByText('Alice')).toHaveAttribute('data-unavailable', 'true');
+      expect(screen.getByText('Alice', { selector: 'text' })).toHaveAttribute(
+        'fill',
+        'var(--color-text)'
+      );
+      expect(screen.getByText('Alice', { selector: 'text' })).toHaveAttribute(
+        'data-unavailable',
+        'true'
+      );
     });
 
     it('should not select a name marked unavailable during the spin', () => {
@@ -354,7 +372,10 @@ describe('RadialWheel', () => {
 
       expect(onSelect).toHaveBeenCalledTimes(1);
       expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: BOB.id }));
-      expect(screen.getByText('Bob')).toHaveAttribute('fill', 'var(--color-accent)');
+      expect(screen.getByText('Bob', { selector: 'text' })).toHaveAttribute(
+        'fill',
+        'var(--color-accent)'
+      );
     });
 
     it('should not select the picked name when it is excluded mid-spin', () => {
@@ -383,7 +404,7 @@ describe('RadialWheel', () => {
         wheelRef.current?.spin();
       });
       rerender(<RadialWheel ref={wheelRef} names={[BOB]} onSelect={vi.fn()} />);
-      expect(screen.getByText('Alice')).toBeInTheDocument();
+      expect(screen.getByText('Alice', { selector: 'text' })).toBeInTheDocument();
 
       completeAnimation();
       expect(screen.queryByText('Alice')).not.toBeInTheDocument();

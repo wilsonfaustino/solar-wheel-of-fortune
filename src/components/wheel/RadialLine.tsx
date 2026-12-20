@@ -13,8 +13,8 @@ function RadialLineComponent({ isSelected }: Readonly<RadialLineProps>) {
       x2={WHEEL_CONFIG.lineLength}
       y2="0"
       stroke="var(--color-text)"
-      strokeWidth="0.5"
-      opacity={isSelected ? 0.6 : 0.12}
+      strokeWidth="0.7"
+      opacity={isSelected ? 0.6 : 0.23}
       style={{ transition: 'opacity 0.3s ease' }}
     />
   );
