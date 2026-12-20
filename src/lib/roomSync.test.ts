@@ -40,14 +40,14 @@ function buildRoomList(id: string, names: string[]): NameList {
       id: `${id}-${value}`,
       value,
       weight: 1,
-      createdAt: new Date('2026-01-01'),
+      createdAt: '2026-01-01T00:00:00.000Z',
       lastSelectedAt: null,
       selectionCount: 0,
       isExcluded: false,
       categoryId: null,
     })),
-    createdAt: new Date('2026-01-01'),
-    updatedAt: new Date('2026-01-01'),
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
   };
 }
 
@@ -62,7 +62,7 @@ function buildRecord(
     nameId,
     nameValue: nameId,
     listId,
-    timestamp: new Date(timestamp),
+    timestamp: new Date(timestamp).toISOString(),
     sessionId: '',
     spinDuration: 0,
   };
@@ -319,6 +319,51 @@ describe('roomSync', () => {
       expect.objectContaining({ id: 'room-list-Bo', selectionCount: 2 })
     );
     expect(mocks.saveRoom).not.toHaveBeenCalled();
+  });
+
+  it('toasts the newest of several remote picks by their time, not their order', async () => {
+    const roomList = buildRoomList('room-list', ['Ana', 'Bo']);
+    mocks.getRoom.mockResolvedValueOnce(serverRoom(1, { lists: [roomList] }));
+    window.history.replaceState(null, '', `/#${ROOM_ID}`);
+    const { useNameStore, initRoomSync } = await loadModules();
+    disposeRoomSync = initRoomSync();
+    await vi.advanceTimersByTimeAsync(0);
+
+    const newer = buildRecord('r-newer', 'room-list', 'room-list-Ana', '2026-01-03T10:00:00Z');
+    const older = buildRecord('r-older', 'room-list', 'room-list-Bo', '2026-01-03T09:00:00Z');
+    mocks.getRoom.mockResolvedValueOnce(
+      serverRoom(2, { lists: [{ ...roomList, history: [newer, older] }] })
+    );
+    channelHandlers.onSaved(2);
+    await vi.advanceTimersByTimeAsync(0);
+
+    const syncedList = useNameStore.getState().lists.find((list) => list.id === 'room-list');
+    expect(syncedList?.history.map((entry) => entry.timestamp)).toEqual([
+      '2026-01-03T10:00:00.000Z',
+      '2026-01-03T09:00:00.000Z',
+    ]);
+    expect(mocks.showSelectionToast).toHaveBeenCalledTimes(1);
+    expect(mocks.showSelectionToast).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'room-list-Ana' })
+    );
+  });
+
+  it('keeps the store as it was when a pulled payload is malformed', async () => {
+    const roomList = buildRoomList('room-list', ['Ana']);
+    mocks.getRoom.mockResolvedValueOnce(serverRoom(1, { lists: [roomList] }));
+    window.history.replaceState(null, '', `/#${ROOM_ID}`);
+    const { useNameStore, initRoomSync } = await loadModules();
+    disposeRoomSync = initRoomSync();
+    await vi.advanceTimersByTimeAsync(0);
+    const listsBefore = useNameStore.getState().lists;
+
+    const parseError = new Error('Invalid timestamp: soon');
+    mocks.getRoom.mockRejectedValueOnce(parseError);
+    channelHandlers.onSaved(2);
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(useNameStore.getState().lists).toBe(listsBefore);
+    expect(console.warn).toHaveBeenCalledWith('[room] pull failed', parseError);
   });
 
   it('ignores a broadcast for a version it already has', async () => {

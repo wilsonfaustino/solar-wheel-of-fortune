@@ -9,8 +9,8 @@ const list: NameList = {
       id: 'n1',
       value: 'ALICE',
       weight: 1,
-      createdAt: new Date('2026-01-01'),
-      lastSelectedAt: new Date('2026-02-01'),
+      createdAt: '2026-01-01T00:00:00.000Z',
+      lastSelectedAt: '2026-02-01T00:00:00.000Z',
       selectionCount: 3,
       isExcluded: true,
       categoryId: null,
@@ -24,14 +24,14 @@ const list: NameList = {
       nameId: 'n1',
       nameValue: 'ALICE',
       listId: 'list-1',
-      timestamp: new Date('2026-02-01'),
+      timestamp: '2026-02-01T00:00:00.000Z',
       sessionId: 's1',
       spinDuration: 4000,
       selectionMethod: 'wheel',
     },
   ],
-  createdAt: new Date('2026-01-01'),
-  updatedAt: new Date('2026-01-01'),
+  createdAt: '2026-01-01T00:00:00.000Z',
+  updatedAt: '2026-01-01T00:00:00.000Z',
 };
 
 let capturedContent = '';
@@ -120,7 +120,7 @@ describe('shareList', () => {
     const parsed = parseSharedList(captureExport());
 
     expect(parsed.names[0]).toMatchObject({ selectionCount: 3, isExcluded: true });
-    expect(parsed.names[0].lastSelectedAt).toEqual(new Date('2026-02-01'));
+    expect(parsed.names[0].lastSelectedAt).toBe('2026-02-01T00:00:00.000Z');
     expect(parsed.history.map((record) => record.nameValue)).toEqual(['ALICE']);
   });
 
@@ -181,6 +181,30 @@ describe('shareList', () => {
         lastSelectedAt: null,
       }),
     ]);
+  });
+
+  it('normalizes imported dates so the same instant has one spelling', () => {
+    const file = JSON.stringify({
+      metadata: { format: 'name-list-v2', includesState: true },
+      list: {
+        names: [{ value: 'ALICE', lastSelectedAt: '2026-02-01T01:00:00+01:00' }],
+        history: [{ nameValue: 'ALICE', timestamp: '2026-02-01T00:00:00Z' }],
+      },
+    });
+
+    const parsed = parseSharedList(file);
+
+    expect(parsed.names[0].lastSelectedAt).toBe('2026-02-01T00:00:00.000Z');
+    expect(parsed.history[0].timestamp).toBe('2026-02-01T00:00:00.000Z');
+  });
+
+  it('rejects a file with a history timestamp that is not a date', () => {
+    const file = JSON.stringify({
+      metadata: { format: 'name-list-v2' },
+      list: { names: ['ALICE'], history: [{ nameValue: 'ALICE', timestamp: 'yesterday' }] },
+    });
+
+    expect(() => parseSharedList(file)).toThrow('Invalid timestamp: yesterday');
   });
 
   it('skips name entries without a usable value', () => {

@@ -17,7 +17,7 @@ const mockName: Name = {
   id: 'name-1',
   value: 'ALICE',
   weight: 1,
-  createdAt: new Date(),
+  createdAt: new Date().toISOString(),
   lastSelectedAt: null,
   selectionCount: 0,
   isExcluded: false,

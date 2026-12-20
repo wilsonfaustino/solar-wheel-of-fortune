@@ -188,8 +188,8 @@ describe('NameManagementSidebar Integration Tests', () => {
             id: 'default',
             title: 'Default List',
             names: sampleNames.slice(0, 3), // Alice, Bob, Charlie
-            createdAt: new Date(),
-            updatedAt: new Date(),
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
           },
         ],
         activeListId: 'default',

@@ -434,7 +434,7 @@ describe('useNameStore', () => {
         listId: state.activeListId,
       });
       expect(record.id).toEqual(expect.any(String));
-      expect(record.timestamp).toBeInstanceOf(Date);
+      expect(record.timestamp).toBe(new Date(record.timestamp).toISOString());
     });
 
     it('should add multiple selections to history in order', () => {
@@ -676,7 +676,7 @@ describe('useNameStore', () => {
       expect(state.lists[0].history).toEqual([]);
     });
 
-    it('should write the migrated shape back as version 1', async () => {
+    it('should write the migrated shape back as the current version', async () => {
       await rehydrateFrom({
         lists: [versionZeroList('list-a')],
         activeListId: 'list-a',
@@ -685,9 +685,126 @@ describe('useNameStore', () => {
       useNameStore.getState().addName('Trigger Save');
 
       const saved = JSON.parse(localStorage.getItem(STORE_KEY) ?? '{}');
-      expect(saved.version).toBe(1);
+      expect(saved.version).toBe(2);
       expect(saved.state.history).toBeUndefined();
       expect(saved.state.lists[0].history).toHaveLength(1);
+    });
+  });
+
+  describe('persisted state migration from version 1', () => {
+    const STORE_KEY = 'radial-randomizer-v1-state';
+    const SAVED_DAY = '2026-01-01T00:00:00.000Z';
+
+    function savedRecord(id: string, timestamp: unknown) {
+      return { id, nameId: 'alice', nameValue: 'ALICE', listId: 'list-a', timestamp };
+    }
+
+    async function rehydrateFrom(list: Record<string, unknown>) {
+      const savedList = {
+        id: 'list-a',
+        title: 'List A',
+        names: [
+          {
+            id: 'alice',
+            value: 'ALICE',
+            weight: 1,
+            createdAt: SAVED_DAY,
+            lastSelectedAt: '2026-01-01T09:00:00.000Z',
+            selectionCount: 1,
+            isExcluded: false,
+            categoryId: null,
+          },
+        ],
+        history: [],
+        createdAt: SAVED_DAY,
+        updatedAt: SAVED_DAY,
+        ...list,
+      };
+      const state = { lists: [savedList], activeListId: 'list-a' };
+      localStorage.setItem(STORE_KEY, JSON.stringify({ state, version: 1 }));
+      await useNameStore.persist.rehydrate();
+      return useNameStore.getState();
+    }
+
+    afterEach(() => {
+      localStorage.clear();
+    });
+
+    it('should load string dates as ISO timestamps with history oldest first', async () => {
+      const state = await rehydrateFrom({
+        history: [
+          savedRecord('late', '2026-01-01T10:00:00Z'),
+          savedRecord('early', '2026-01-01T10:30:00+01:00'),
+        ],
+      });
+
+      const history = selectActiveHistory(state);
+      expect(history.map((record) => [record.id, record.timestamp])).toEqual([
+        ['early', '2026-01-01T09:30:00.000Z'],
+        ['late', '2026-01-01T10:00:00.000Z'],
+      ]);
+    });
+
+    it('should sort a new pick after the loaded history', async () => {
+      await rehydrateFrom({ history: [savedRecord('saved', '2026-01-01T10:00:00.000Z')] });
+
+      useNameStore.getState().selectName('alice', 'wheel');
+
+      const history = selectActiveHistory(useNameStore.getState());
+      expect(history.map((record) => record.id)[0]).toBe('saved');
+      expect(history[1].timestamp > history[0].timestamp).toBe(true);
+    });
+
+    it('should skip an imported record that the loaded history already has', async () => {
+      await rehydrateFrom({ history: [savedRecord('saved', '2026-01-01T10:00:00.000Z')] });
+
+      useNameStore.getState().importList({
+        includesState: true,
+        title: 'List A',
+        names: [],
+        cycles: [],
+        events: [],
+        history: [
+          {
+            nameValue: 'ALICE',
+            timestamp: '2026-01-01T10:00:00.000Z',
+            sessionId: '',
+            spinDuration: 0,
+          },
+          {
+            nameValue: 'ALICE',
+            timestamp: '2026-01-01T08:00:00.000Z',
+            sessionId: '',
+            spinDuration: 0,
+          },
+        ],
+      });
+
+      const history = selectActiveHistory(useNameStore.getState());
+      expect(history.map((record) => record.timestamp)).toEqual([
+        '2026-01-01T08:00:00.000Z',
+        '2026-01-01T10:00:00.000Z',
+      ]);
+    });
+
+    it('should replace dates that are not dates and drop records without a time', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-06-01T00:00:00Z'));
+
+      const state = await rehydrateFrom({
+        createdAt: null,
+        history: [savedRecord('broken', null), savedRecord('kept', '2026-01-01T10:00:00Z')],
+        names: [{ id: 'alice', value: 'ALICE', createdAt: 'never', lastSelectedAt: 'never' }],
+      });
+      vi.useRealTimers();
+
+      const [list] = state.lists;
+      expect(list.createdAt).toBe('2026-06-01T00:00:00.000Z');
+      expect(list.names[0]).toMatchObject({
+        createdAt: '2026-06-01T00:00:00.000Z',
+        lastSelectedAt: null,
+      });
+      expect(list.history.map((record) => record.id)).toEqual(['kept']);
     });
   });
 

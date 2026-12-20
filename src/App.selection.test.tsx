@@ -13,7 +13,7 @@ describe('App - Wheel Selection', () => {
     isExcluded: false,
     selectionCount: 0,
     weight: 1,
-    createdAt: new Date(),
+    createdAt: new Date().toISOString(),
     lastSelectedAt: null,
     categoryId: null,
   });
@@ -40,7 +40,7 @@ describe('App - Wheel Selection', () => {
         }) as unknown as MediaQueryList
     );
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    const now = new Date();
+    const now = new Date().toISOString();
     useNameStore.setState({
       lists: [
         {
