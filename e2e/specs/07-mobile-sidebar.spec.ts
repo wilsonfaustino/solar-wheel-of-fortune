@@ -12,6 +12,7 @@ test.describe('Mobile Sidebar', () => {
 
     // Verify drawer visible
     await expect(mobilePage.drawer).toBeVisible();
+    await expect(mobilePage.drawer.getByRole('heading', { name: 'Manage wheel' })).toBeVisible();
 
     // Verify drawer contains History tab by trying to switch
     await historyPage.openTab('history');
@@ -29,6 +30,30 @@ test.describe('Mobile Sidebar', () => {
     await mobilePage.closeDrawerViaOverlay();
 
     // Verify drawer closed
+    await expect(mobilePage.drawer).toBeHidden();
+  });
+
+  test('should render as a bottom sheet and close with its close button', async ({
+    mobilePage,
+    page,
+  }) => {
+    await mobilePage.openDrawer();
+
+    const viewport = page.viewportSize();
+    if (!viewport) throw new Error('Viewport is not set');
+    // Open spring animation settles with the sheet touching the bottom edge
+    await expect
+      .poll(async () => {
+        const box = await mobilePage.drawer.boundingBox();
+        return box ? Math.round(box.y + box.height) : 0;
+      })
+      .toBe(viewport.height);
+
+    const sheetBox = await mobilePage.drawer.boundingBox();
+    expect(sheetBox?.width).toBeLessThanOrEqual(viewport.width);
+    expect(sheetBox?.y).toBeGreaterThan(0);
+
+    await page.getByRole('button', { name: 'Close sidebar' }).click();
     await expect(mobilePage.drawer).toBeHidden();
   });
 });
