@@ -3,7 +3,7 @@ import { toLocalIsoDay } from './dates';
 
 /** Persist key of useNameStore; zustand shallow-merges this over the default lists. */
 export const NAME_STORE_KEY = 'radial-randomizer-v1-state';
-export const NAME_STORE_VERSION = 1;
+export const NAME_STORE_VERSION = 2;
 
 const SEEDED_LIST_ID = 'seeded-list';
 

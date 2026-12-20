@@ -20,8 +20,8 @@ export function clearPersistedState(): void {
     title: 'Default List',
     names: [],
     history: [],
-    createdAt: new Date(),
-    updatedAt: new Date(),
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
   };
 
   useNameStore.setState({

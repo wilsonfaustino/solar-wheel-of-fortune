@@ -21,7 +21,7 @@ export function exportToCSV(records: SelectionRecord[], filename?: string): void
   const headers = ['name', 'timestamp', 'list_id'];
   const rows = records.map((record) => [
     escapeCSVField(record.nameValue),
-    record.timestamp instanceof Date ? record.timestamp.toISOString() : String(record.timestamp),
+    record.timestamp,
     escapeCSVField(record.listId),
   ]);
 
@@ -47,8 +47,7 @@ export function exportToJSON(records: SelectionRecord[], filename?: string): voi
       nameId: record.nameId,
       nameValue: record.nameValue,
       listId: record.listId,
-      timestamp:
-        record.timestamp instanceof Date ? record.timestamp.toISOString() : record.timestamp,
+      timestamp: record.timestamp,
       sessionId: record.sessionId,
       spinDuration: record.spinDuration,
     })),

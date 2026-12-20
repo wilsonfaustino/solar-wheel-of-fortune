@@ -7,7 +7,7 @@ import { SelectionToast } from './SelectionToast';
 describe('SelectionToast', () => {
   const mockName: Name = {
     ...(sampleNames.at(0) as Name),
-    createdAt: new Date('2025-12-15T10:00:00'),
+    createdAt: '2025-12-15T10:00:00.000Z',
   };
 
   const mockTimestamp = new Date('2025-12-15T10:30:45');

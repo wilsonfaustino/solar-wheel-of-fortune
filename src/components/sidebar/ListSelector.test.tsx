@@ -10,7 +10,7 @@ const makeNames = (count: number) =>
     id: `n${index + 1}`,
     value: `Name ${index + 1}`,
     weight: 1,
-    createdAt: new Date(),
+    createdAt: new Date().toISOString(),
     lastSelectedAt: null,
     selectionCount: 0,
     isExcluded: false,
@@ -23,16 +23,16 @@ const mockLists: NameList[] = [
     id: 'list-1',
     title: 'Class 1A',
     names: makeNames(2),
-    createdAt: new Date(),
-    updatedAt: new Date(),
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
   },
   {
     history: [],
     id: 'list-2',
     title: 'Class 1B',
     names: [],
-    createdAt: new Date(),
-    updatedAt: new Date(),
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
   },
 ];
 
@@ -230,8 +230,8 @@ describe('ListSelector', () => {
         id: 'list-2',
         title: 'Class 1B',
         names: makeNames(1),
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
       };
       const listsWithNames = [mockLists[0], listWithOneName];
       const user = await renderOpen({ lists: listsWithNames, onDeleteList });
@@ -252,8 +252,8 @@ describe('ListSelector', () => {
         id: 'list-2',
         title: 'Class 1B',
         names: makeNames(3),
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
       };
       const user = await renderOpen({ lists: [mockLists[0], listWithNames] });
 
@@ -271,8 +271,8 @@ describe('ListSelector', () => {
         id: 'list-2',
         title: 'Class 1B',
         names: makeNames(6),
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
       };
       const listsWithManyNames = [mockLists[0], listWithManyNames];
       const user = await renderOpen({ lists: listsWithManyNames, onDeleteList });
@@ -293,8 +293,8 @@ describe('ListSelector', () => {
         id: 'list-2',
         title: 'Class 1B',
         names: makeNames(6),
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
       };
       const listsWithManyNames = [mockLists[0], listWithManyNames];
       const user = await renderOpen({ lists: listsWithManyNames });

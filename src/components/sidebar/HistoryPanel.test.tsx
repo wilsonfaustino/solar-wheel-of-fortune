@@ -9,7 +9,7 @@ const seededNames: Name[] = ['ALICE', 'BOB'].map((value, index) => ({
   id: `name-${index + 1}`,
   value,
   weight: 1,
-  createdAt: new Date(),
+  createdAt: new Date().toISOString(),
   lastSelectedAt: null,
   selectionCount: 0,
   isExcluded: false,
@@ -26,8 +26,8 @@ describe('HistoryPanel', () => {
           id: 'list-1',
           title: 'Test List',
           names: seededNames,
-          createdAt: new Date(),
-          updatedAt: new Date(),
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
         },
       ],
       activeListId: 'list-1',
@@ -74,6 +74,40 @@ describe('HistoryPanel', () => {
 
     const names = screen.getAllByText(/ALICE|BOB/);
     expect(names[0].textContent).toBe('BOB');
+  });
+
+  it('should show relative times for history loaded from saved strings', async () => {
+    const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+    const savedRecord = (id: string, nameValue: string, timestamp: string) => ({
+      id,
+      nameId: id,
+      nameValue,
+      listId: 'list-1',
+      timestamp,
+      sessionId: '',
+      spinDuration: 0,
+    });
+    const savedList = {
+      ...useNameStore.getState().lists[0],
+      history: [
+        savedRecord('r1', 'ALICE', minutesAgo(180)),
+        savedRecord('r2', 'BOB', minutesAgo(2)),
+      ],
+    };
+    localStorage.setItem(
+      'radial-randomizer-v1-state',
+      JSON.stringify({ state: { lists: [savedList], activeListId: 'list-1' }, version: 1 })
+    );
+    await useNameStore.persist.rehydrate();
+
+    render(<HistoryPanel />);
+
+    expect(screen.getAllByText(/ALICE|BOB/).map((node) => node.textContent)).toEqual([
+      'BOB',
+      'ALICE',
+    ]);
+    expect(screen.getByText('2m ago')).toBeInTheDocument();
+    expect(screen.getByText('3h ago')).toBeInTheDocument();
   });
 
   it('should delete a history item when delete button clicked', async () => {

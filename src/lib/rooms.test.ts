@@ -66,41 +66,118 @@ describe('rooms', () => {
     });
   });
 
+  const LIST_DATE = '2026-01-01T00:00:00.000Z';
+
+  function storedRecord(id: string, listId: string, timestamp = '2026-01-01T10:00:00.000Z') {
+    return { id, listId, nameId: 'n', nameValue: 'N', timestamp, sessionId: '', spinDuration: 0 };
+  }
+
+  function storedList(id: string, extra: Record<string, unknown> = {}) {
+    return { id, title: id, names: [], createdAt: LIST_DATE, updatedAt: LIST_DATE, ...extra };
+  }
+
+  function respondWith(data: unknown) {
+    mocks.rpc.mockResolvedValue({ data: [{ ...ROOM, data }], error: null });
+  }
+
   it('moves the records of an old-shape room into their lists', async () => {
-    const record = (id: string, listId: string) => ({ id, listId, nameId: 'n', nameValue: 'N' });
-    mocks.rpc.mockResolvedValue({
-      data: [
-        {
-          ...ROOM,
-          data: {
-            lists: [{ id: 'list-a' }, { id: 'list-b' }],
-            history: [record('r1', 'list-a'), record('r2', 'list-b'), record('r3', 'list-a')],
-          },
-        },
+    respondWith({
+      lists: [storedList('list-a'), storedList('list-b')],
+      history: [
+        storedRecord('r1', 'list-a'),
+        storedRecord('r2', 'list-b'),
+        storedRecord('r3', 'list-a'),
       ],
-      error: null,
     });
 
     const room = await getRoom('room-1');
 
     expect(room?.data).toEqual({
       lists: [
-        { id: 'list-a', history: [record('r1', 'list-a'), record('r3', 'list-a')] },
-        { id: 'list-b', history: [record('r2', 'list-b')] },
+        storedList('list-a', {
+          history: [storedRecord('r1', 'list-a'), storedRecord('r3', 'list-a')],
+        }),
+        storedList('list-b', { history: [storedRecord('r2', 'list-b')] }),
       ],
     });
   });
 
   it('keeps the history inside each list of a new-shape room', async () => {
-    const listHistory = [{ id: 'r1', listId: 'list-a' }];
-    mocks.rpc.mockResolvedValue({
-      data: [{ ...ROOM, data: { lists: [{ id: 'list-a', history: listHistory }, { id: 'b' }] } }],
-      error: null,
-    });
+    const listHistory = [storedRecord('r1', 'list-a')];
+    respondWith({ lists: [storedList('list-a', { history: listHistory }), storedList('b')] });
 
     const room = await getRoom('room-1');
 
     expect(room?.data.lists.map((list) => list.history)).toEqual([listHistory, []]);
+  });
+
+  it('normalizes every date field of a payload to ISO timestamps', async () => {
+    respondWith({
+      lists: [
+        storedList('list-a', {
+          createdAt: '2026-01-01T00:00:00Z',
+          updatedAt: '2026-01-01T01:00:00+01:00',
+          names: [
+            {
+              id: 'n',
+              value: 'N',
+              createdAt: '2026-01-01T00:00:00Z',
+              lastSelectedAt: '2026-01-02T12:00:00.5Z',
+            },
+            { id: 'm', value: 'M', createdAt: '2026-01-01T00:00:00Z', lastSelectedAt: null },
+          ],
+          history: [storedRecord('r1', 'list-a', '2026-01-02T13:00:00+01:00')],
+        }),
+      ],
+    });
+
+    const room = await getRoom('room-1');
+
+    const [list] = room?.data.lists ?? [];
+    expect(list.createdAt).toBe(LIST_DATE);
+    expect(list.updatedAt).toBe(LIST_DATE);
+    expect(list.names.map((name) => [name.createdAt, name.lastSelectedAt])).toEqual([
+      [LIST_DATE, '2026-01-02T12:00:00.500Z'],
+      [LIST_DATE, null],
+    ]);
+    expect(list.history[0].timestamp).toBe('2026-01-02T12:00:00.000Z');
+  });
+
+  it('sorts each list history oldest first so picks from all devices read in time order', async () => {
+    respondWith({
+      lists: [
+        storedList('list-a', {
+          history: [
+            storedRecord('device-b', 'list-a', '2026-01-02T10:00:00.000Z'),
+            storedRecord('device-a', 'list-a', '2026-01-02T09:00:00.000Z'),
+          ],
+        }),
+      ],
+    });
+
+    const room = await getRoom('room-1');
+
+    expect(room?.data.lists[0].history.map((record) => record.id)).toEqual([
+      'device-a',
+      'device-b',
+    ]);
+  });
+
+  it.each([
+    [
+      'a history timestamp is not a date',
+      { lists: [storedList('a', { history: [storedRecord('r', 'a', 'soon')] })] },
+    ],
+    ['a list has no createdAt', { lists: [storedList('a', { createdAt: undefined })] }],
+    ['lists is missing', {}],
+    [
+      'a timestamp has no time zone',
+      { lists: [storedList('a', { history: [storedRecord('r', 'a', '2026-01-01T10:00:00')] })] },
+    ],
+  ])('rejects a payload where %s', async (_case, data) => {
+    respondWith(data);
+
+    await expect(getRoom('room-1')).rejects.toThrow(/Invalid timestamp|Malformed room payload/);
   });
 
   it('throws the rpc error', async () => {

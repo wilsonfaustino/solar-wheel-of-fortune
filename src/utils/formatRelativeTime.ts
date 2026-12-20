@@ -1,6 +1,8 @@
-export function formatRelativeTime(date: Date | string): string {
+import type { ISOTimestamp } from '../types/name';
+
+export function formatRelativeTime(timestamp: ISOTimestamp): string {
   const now = new Date();
-  const dateObj = date instanceof Date ? date : new Date(date);
+  const dateObj = new Date(timestamp);
   const diffMs = now.getTime() - dateObj.getTime();
   const diffSec = Math.floor(diffMs / 1000);
   const diffMin = Math.floor(diffSec / 60);

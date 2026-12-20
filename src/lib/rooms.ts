@@ -1,4 +1,5 @@
 import type { NameList, SelectionRecord } from '../types/name';
+import { byTimestamp, parseTimestamp } from '../utils/timestamp';
 import { supabase } from './supabase';
 
 export interface RoomData {
@@ -27,14 +28,31 @@ interface StoredRoomData {
   history?: SelectionRecord[];
 }
 
+function parseRecord(record: SelectionRecord): SelectionRecord {
+  return { ...record, timestamp: parseTimestamp(record.timestamp) };
+}
+
+/** jsonb gives dates back as text: check and normalize them here so the rest of the app can trust the types. */
 function parseRoomData(stored: StoredRoomData): RoomData {
+  if (!Array.isArray(stored?.lists))
+    throw new Error('Malformed room payload: lists is not an array');
   const roomHistory = stored.history;
   return {
     lists: stored.lists.map((list) => ({
       ...list,
-      history: roomHistory
+      createdAt: parseTimestamp(list.createdAt),
+      updatedAt: parseTimestamp(list.updatedAt),
+      names: list.names.map((name) => ({
+        ...name,
+        createdAt: parseTimestamp(name.createdAt),
+        lastSelectedAt: name.lastSelectedAt === null ? null : parseTimestamp(name.lastSelectedAt),
+      })),
+      history: (roomHistory
         ? roomHistory.filter((record) => record.listId === list.id)
-        : (list.history ?? []),
+        : (list.history ?? [])
+      )
+        .map(parseRecord)
+        .sort(byTimestamp),
     })),
   };
 }

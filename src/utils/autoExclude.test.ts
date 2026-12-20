@@ -11,13 +11,13 @@ const makeName = (id: string, isExcluded = false): Name => ({
   isExcluded,
   selectionCount: 0,
   weight: 1,
-  createdAt: new Date(),
+  createdAt: new Date().toISOString(),
   lastSelectedAt: null,
   categoryId: null,
 });
 
 const seedNames = (names: Name[]) => {
-  const now = new Date();
+  const now = new Date().toISOString();
   useNameStore.setState({
     lists: [{ id: 'list', title: 'List', names, history: [], createdAt: now, updatedAt: now }],
     activeListId: 'list',

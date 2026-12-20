@@ -1,6 +1,7 @@
 import type { Cycle, Name, NameList, SelectionRecord, SpecialEvent } from '../types/name';
 import { downloadFile } from './export';
 import { isValidNameLength } from './name';
+import { nowTimestamp, parseTimestamp } from './timestamp';
 
 const SHARE_FORMAT_V1 = 'name-list-v1';
 const SHARE_FORMAT_V2 = 'name-list-v2';
@@ -8,8 +9,8 @@ const SHARE_FORMAT_V2 = 'name-list-v2';
 /** History entries key on the name value: ids are rebuilt by the importing store. */
 export type SharedRecord = Pick<
   SelectionRecord,
-  'nameValue' | 'sessionId' | 'spinDuration' | 'selectionMethod'
-> & { timestamp: string };
+  'nameValue' | 'timestamp' | 'sessionId' | 'spinDuration' | 'selectionMethod'
+>;
 
 interface SharedName {
   value: string;
@@ -76,14 +77,14 @@ export function exportListToJSON(
         weight: name.weight,
         isExcluded: includeState ? name.isExcluded : false,
         selectionCount: includeState ? name.selectionCount : 0,
-        lastSelectedAt: includeState ? toISO(name.lastSelectedAt) : null,
+        lastSelectedAt: includeState ? name.lastSelectedAt : null,
       })),
       cycles: list.cycles ?? [],
       events: list.events ?? [],
       history: includeState
         ? list.history.map((record) => ({
             nameValue: record.nameValue,
-            timestamp: toISO(record.timestamp) ?? new Date().toISOString(),
+            timestamp: record.timestamp,
             sessionId: record.sessionId,
             spinDuration: record.spinDuration,
             selectionMethod: record.selectionMethod,
@@ -99,11 +100,6 @@ export function exportListToJSON(
   downloadFile(blob, filename || `list_${slugify(list.title)}_${timestamp}.json`);
 }
 
-function toISO(value: Date | string | null): string | null {
-  if (!value) return null;
-  return value instanceof Date ? value.toISOString() : String(value);
-}
-
 function parseName(entry: SharedName | string): Omit<Name, 'id'> {
   const shared: SharedName =
     typeof entry === 'string'
@@ -113,8 +109,8 @@ function parseName(entry: SharedName | string): Omit<Name, 'id'> {
   return {
     value: shared.value.trim().toUpperCase(),
     weight: shared.weight ?? 1.0,
-    createdAt: new Date(),
-    lastSelectedAt: shared.lastSelectedAt ? new Date(shared.lastSelectedAt) : null,
+    createdAt: nowTimestamp(),
+    lastSelectedAt: shared.lastSelectedAt ? parseTimestamp(shared.lastSelectedAt) : null,
     selectionCount: shared.selectionCount ?? 0,
     isExcluded: shared.isExcluded ?? false,
     categoryId: null,
@@ -146,6 +142,11 @@ export function parseSharedList(fileContent: string): ParsedSharedList {
       .filter((name) => isValidNameLength(name.value)),
     cycles: (parsed.list.cycles ?? []).map(({ id: _id, ...cycle }) => cycle),
     events: (parsed.list.events ?? []).map(({ id: _id, ...event }) => event),
-    history: Array.isArray(parsed.list.history) ? parsed.list.history : [],
+    history: Array.isArray(parsed.list.history)
+      ? parsed.list.history.map((record) => ({
+          ...record,
+          timestamp: parseTimestamp(record.timestamp),
+        }))
+      : [],
   };
 }

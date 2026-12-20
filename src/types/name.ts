@@ -1,11 +1,17 @@
 import type { UnavailabilityIconId } from '../constants/unavailability';
 
+/**
+ * A UTC instant as `Date.toISOString()` text. Boundaries normalize to this exact form,
+ * so string order is time order and string equality is the same instant.
+ */
+export type ISOTimestamp = string;
+
 export interface Name {
   id: string;
   value: string;
   weight: number;
-  createdAt: Date;
-  lastSelectedAt: Date | null;
+  createdAt: ISOTimestamp;
+  lastSelectedAt: ISOTimestamp | null;
   selectionCount: number;
   isExcluded: boolean;
   /** Local ISO days (YYYY-MM-DD), both inclusive; the range expires on its own after the end day. */
@@ -26,8 +32,8 @@ export interface NameList {
   history: SelectionRecord[];
   /** Set when the list lives in a shared room; lists without it never leave this device. */
   roomId?: string;
-  createdAt: Date;
-  updatedAt: Date;
+  createdAt: ISOTimestamp;
+  updatedAt: ISOTimestamp;
 }
 
 export type SelectionMethod = 'wheel' | 'volunteer';
@@ -37,7 +43,7 @@ export interface SelectionRecord {
   nameId: string;
   nameValue: string;
   listId: string;
-  timestamp: Date;
+  timestamp: ISOTimestamp;
   sessionId: string;
   spinDuration: number;
   selectionMethod?: SelectionMethod;

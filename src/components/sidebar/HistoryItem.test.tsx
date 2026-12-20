@@ -9,7 +9,7 @@ const mockRecord: SelectionRecord = {
   nameId: 'name-1',
   nameValue: 'ALICE',
   listId: 'list-1',
-  timestamp: new Date('2024-12-10T12:00:00'),
+  timestamp: '2024-12-10T12:00:00.000Z',
   sessionId: '',
   spinDuration: 0,
 };
@@ -26,7 +26,7 @@ describe('HistoryItem', () => {
     const onDelete = vi.fn();
     const recentRecord: SelectionRecord = {
       ...mockRecord,
-      timestamp: new Date(Date.now() - 5 * 60 * 1000), // 5 minutes ago
+      timestamp: new Date(Date.now() - 5 * 60 * 1000).toISOString(), // 5 minutes ago
     };
     render(<HistoryItem record={recentRecord} onDelete={onDelete} />);
 
