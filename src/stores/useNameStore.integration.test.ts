@@ -60,7 +60,6 @@ describe('useNameStore Integration Tests', () => {
       useNameStore.setState({
         lists: [defaultNameList],
         activeListId: 'default',
-        currentTheme: 'cyan',
       });
 
       const { selectName } = useNameStore.getState();
@@ -92,7 +91,6 @@ describe('useNameStore Integration Tests', () => {
       useNameStore.setState({
         lists: [{ ...defaultNameList, history: sampleSelectionHistory }],
         activeListId: 'default',
-        currentTheme: 'cyan',
       });
 
       const { deleteHistoryItem, clearHistory } = useNameStore.getState();
@@ -116,7 +114,6 @@ describe('useNameStore Integration Tests', () => {
       useNameStore.setState({
         lists: [defaultNameList],
         activeListId: 'default',
-        currentTheme: 'cyan',
       });
 
       const { bulkAddNames, clearSelections, selectName } = useNameStore.getState();

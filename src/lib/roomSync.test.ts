@@ -153,6 +153,7 @@ describe('roomSync', () => {
 
   it('keeps the original save deadline when theme or list focus changes', async () => {
     const { useNameStore, shareRoom } = await loadModules();
+    const { useSettingsStore } = await import('../stores/useSettingsStore');
     mocks.createRoom.mockResolvedValue({ id: ROOM_ID, version: 1, data: {} });
     mocks.saveRoom.mockResolvedValue({ id: ROOM_ID, version: 2, data: {} });
     const state = useNameStore.getState();
@@ -160,7 +161,7 @@ describe('roomSync', () => {
     await shareRoom();
     state.addName('Zed');
     await vi.advanceTimersByTimeAsync(200);
-    state.setTheme('matrix');
+    useSettingsStore.getState().setTheme('matrix');
     state.setActiveList(state.lists[0].id);
     await vi.advanceTimersByTimeAsync(100);
     expect(mocks.saveRoom).toHaveBeenCalledTimes(1);

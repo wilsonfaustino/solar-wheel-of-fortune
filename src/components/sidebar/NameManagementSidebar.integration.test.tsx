@@ -193,7 +193,6 @@ describe('NameManagementSidebar Integration Tests', () => {
           },
         ],
         activeListId: 'default',
-        currentTheme: 'cyan',
       });
 
       renderWithStore(<NameManagementSidebar />);

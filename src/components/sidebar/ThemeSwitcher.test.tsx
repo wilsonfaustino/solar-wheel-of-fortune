@@ -1,12 +1,11 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { mockInitialState } from '@/test/test-data';
-import { useNameStore } from '../../stores/useNameStore';
+import { useSettingsStore } from '../../stores/useSettingsStore';
 import { ThemeSwitcher } from './ThemeSwitcher';
 
 describe('ThemeSwitcher', () => {
   beforeEach(() => {
-    useNameStore.setState(mockInitialState);
+    useSettingsStore.setState({ currentTheme: 'cyan' });
   });
 
   it('should render all 3 theme buttons', () => {
@@ -36,7 +35,7 @@ describe('ThemeSwitcher', () => {
     const matrixButton = screen.getByText('Matrix Green');
     await user.click(matrixButton);
 
-    const state = useNameStore.getState();
+    const state = useSettingsStore.getState();
     expect(state.currentTheme).toBe('matrix');
   });
 
@@ -82,7 +81,7 @@ describe('ThemeSwitcher', () => {
 
     await user.keyboard(' ');
 
-    const state = useNameStore.getState();
+    const state = useSettingsStore.getState();
     expect(state.currentTheme).toBe('matrix');
   });
 });

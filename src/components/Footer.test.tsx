@@ -1,12 +1,14 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useNameStore } from '@/stores/useNameStore';
+import { useSettingsStore } from '@/stores/useSettingsStore';
 import { mockInitialState } from '@/test/test-data';
 import { Footer } from './Footer';
 
 describe('Footer', () => {
   beforeEach(() => {
     useNameStore.setState(mockInitialState);
+    useSettingsStore.setState({ currentTheme: 'cyan' });
   });
 
   it('renders normally with cyan theme', () => {
@@ -18,8 +20,7 @@ describe('Footer', () => {
   });
 
   it('renders normally with sunset theme', () => {
-    useNameStore.setState({
-      ...mockInitialState,
+    useSettingsStore.setState({
       currentTheme: 'sunset',
     });
 
@@ -32,8 +33,7 @@ describe('Footer', () => {
   });
 
   it('applies glitch effect with matrix theme', () => {
-    useNameStore.setState({
-      ...mockInitialState,
+    useSettingsStore.setState({
       currentTheme: 'matrix',
     });
 
@@ -54,8 +54,7 @@ describe('Footer', () => {
 
   it('keeps links clickable with glitch effect', async () => {
     const user = userEvent.setup();
-    useNameStore.setState({
-      ...mockInitialState,
+    useSettingsStore.setState({
       currentTheme: 'matrix',
     });
 

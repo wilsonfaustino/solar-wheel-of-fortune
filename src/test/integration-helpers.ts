@@ -27,6 +27,5 @@ export function clearPersistedState(): void {
   useNameStore.setState({
     lists: [initialList],
     activeListId: initialList.id,
-    currentTheme: 'cyan',
   });
 }

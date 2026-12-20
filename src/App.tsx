@@ -11,6 +11,7 @@ import { RadialWheel, type RadialWheelRef } from './components/wheel';
 import { THEMES } from './constants/themes';
 import { useKeyboardShortcuts, useMediaQuery } from './hooks';
 import { selectActiveNames, useNameStore } from './stores/useNameStore';
+import { useSettingsStore } from './stores/useSettingsStore';
 import type { Name } from './types/name';
 import { scheduleAutoExclude } from './utils/autoExclude';
 import { buildFaviconHref } from './utils/favicon';
@@ -26,7 +27,7 @@ function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const isLargeScreen = useMediaQuery('(min-width: 1024px)');
-  const currentTheme = useNameStore((state) => state.currentTheme);
+  const currentTheme = useSettingsStore((state) => state.currentTheme);
   const names = useNameStore(useShallow(selectActiveNames));
   const isMatrixTheme = currentTheme === 'matrix';
 
