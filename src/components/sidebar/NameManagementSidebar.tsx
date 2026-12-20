@@ -1,6 +1,8 @@
+import { ChevronDown } from 'lucide-react';
 import { lazy, memo, Suspense, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { selectActiveList, useNameStore } from '../../stores/useNameStore';
+import { Footer } from '../Footer';
 import { AddNameForm } from './AddNameForm';
 import { BulkActionsPanel } from './BulkActionsPanel';
 import { ListSelector } from './ListSelector';
@@ -35,36 +37,64 @@ function NamesPanel() {
   const activeList = selectActiveList({ lists, activeListId });
   const names = activeList?.names ?? [];
   const actions = useNameStore.getState();
+  const [isOptionsOpen, setIsOptionsOpen] = useState(false);
 
   return (
     <>
-      <ListSelector
-        lists={lists}
-        activeListId={activeListId}
-        onSelectList={actions.setActiveList}
-        onCreateList={actions.createList}
-        onDeleteList={actions.deleteList}
-        onRenameList={actions.updateListTitle}
-      />
-      <AddNameForm onAddName={actions.addName} onBulkImport={actions.bulkAddNames} />
-      <NameListDisplay
-        key={activeListId}
-        names={names}
-        onEdit={editName}
-        onDelete={actions.deleteName}
-        onToggleExclude={actions.toggleNameExclusion}
-        onVolunteer={volunteer}
-        onSetUnavailability={actions.setUnavailability}
-        onClearUnavailability={actions.clearUnavailability}
-      />
-      <BulkActionsPanel
-        hasNames={names.length > 0}
-        hasSelections={names.some((name) => name.selectionCount > 0)}
-        onClearSelections={actions.clearSelections}
-        onResetList={actions.resetList}
-      />
-      <ShareListActions activeList={activeList} />
-      <LiveRoomActions />
+      <div className="px-4 py-2 shrink-0 border-b border-b-white/10">
+        <ListSelector
+          lists={lists}
+          activeListId={activeListId}
+          onSelectList={actions.setActiveList}
+          onCreateList={actions.createList}
+          onDeleteList={actions.deleteList}
+          onRenameList={actions.updateListTitle}
+        />
+      </div>
+      <div className={isOptionsOpen ? 'hidden' : 'contents'}>
+        <AddNameForm onAddName={actions.addName} onBulkImport={actions.bulkAddNames} />
+        <NameListDisplay
+          key={activeListId}
+          names={names}
+          onEdit={editName}
+          onDelete={actions.deleteName}
+          onToggleExclude={actions.toggleNameExclusion}
+          onVolunteer={volunteer}
+          onSetUnavailability={actions.setUnavailability}
+          onClearUnavailability={actions.clearUnavailability}
+        />
+      </div>
+      <div
+        className={cn(
+          'border-t border-t-white/10',
+          isOptionsOpen ? 'flex flex-col flex-1 min-h-0' : 'shrink-0'
+        )}
+      >
+        <button
+          type="button"
+          aria-expanded={isOptionsOpen}
+          aria-controls={isOptionsOpen ? 'list-options' : undefined}
+          onClick={() => setIsOptionsOpen((open) => !open)}
+          className="flex w-full shrink-0 min-h-11 items-center justify-between px-4 font-mono text-sm text-text/80 hover:bg-white/5 hover:text-accent focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent/50 transition-colors"
+        >
+          List options
+          <ChevronDown
+            className={cn('size-4 transition-transform', isOptionsOpen && 'rotate-180')}
+          />
+        </button>
+        {isOptionsOpen && (
+          <div id="list-options" className="min-h-0 overflow-y-auto scrollbar-themed">
+            <BulkActionsPanel
+              hasNames={names.length > 0}
+              hasSelections={names.some((name) => name.selectionCount > 0)}
+              onClearSelections={actions.clearSelections}
+              onResetList={actions.resetList}
+            />
+            <ShareListActions activeList={activeList} />
+            <LiveRoomActions />
+          </div>
+        )}
+      </div>
     </>
   );
 }
@@ -84,12 +114,12 @@ function NameManagementSidebarComponent({
   return (
     <div
       className={cn(
-        'w-80 border-r flex flex-col bg-black/90 border-r-border-light',
-        isMobile ? 'h-full' : 'h-screen',
+        'flex flex-col bg-zinc-950 text-text',
+        isMobile ? 'w-full h-full' : 'w-80 h-screen border-r border-r-white/10',
         className
       )}
     >
-      <div className="flex border-b border-b-border-light">
+      <div className="flex shrink-0 border-b border-b-white/10">
         {tabs.map((tab) => (
           <TabSelectionButton
             key={tab}
@@ -102,7 +132,7 @@ function NameManagementSidebarComponent({
         ))}
       </div>
       <div
-        className={cn('flex flex-col flex-1 min-h-0', activeTab === 'Cycles' && 'overflow-y-auto')}
+        className={cn('flex flex-col flex-1 min-h-0', activeTab !== 'History' && 'overflow-y-auto')}
       >
         <Suspense fallback={<output className="p-4 text-xs text-text">Loading…</output>}>
           {activeTab === 'Names' && <NamesPanel />}
@@ -117,6 +147,9 @@ function NameManagementSidebarComponent({
             <>
               <ThemeSwitcher />
               <SettingsPanel />
+              <div className="mt-auto shrink-0">
+                <Footer />
+              </div>
             </>
           )}
         </Suspense>

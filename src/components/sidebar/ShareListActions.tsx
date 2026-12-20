@@ -1,4 +1,4 @@
-import { Share2, Upload } from 'lucide-react';
+import { Download, Upload } from 'lucide-react';
 import { memo, useCallback, useRef, useState } from 'react';
 import { Switch } from '@/components/ui/switch';
 import { useNameStore } from '../../stores/useNameStore';
@@ -37,15 +37,21 @@ function ShareListActionsComponent({ activeList }: Readonly<ShareListActionsProp
   );
 
   return (
-    <div className="px-4 pb-4 border-t border-t-white/10 pt-4">
-      <div className="flex gap-2">
+    <section
+      aria-labelledby="list-file-heading"
+      className="px-4 py-3 space-y-2 border-t border-t-white/10"
+    >
+      <h3 id="list-file-heading" className="font-mono text-xs text-text/50">
+        File
+      </h3>
+      <div className="grid grid-cols-2 gap-2">
         <ActionButtons
           hasTargetContent={!!activeList}
           onClick={handleExport}
           title={activeList ? 'Export list, cycles, events and history' : 'No list to export'}
         >
-          <Share2 className="size-4" />
-          SHARE
+          <Download className="size-4" />
+          Export list
         </ActionButtons>
 
         <ActionButtons
@@ -54,12 +60,12 @@ function ShareListActionsComponent({ activeList }: Readonly<ShareListActionsProp
           title="Import a shared list file, merging into a list with the same name"
         >
           <Upload className="size-4" />
-          IMPORT
+          Import file
         </ActionButtons>
       </div>
 
       <label
-        className="flex items-center gap-2 mt-3 cursor-pointer group"
+        className="flex items-center gap-3 min-h-11 cursor-pointer group"
         htmlFor="include-list-state"
       >
         <Switch
@@ -68,7 +74,7 @@ function ShareListActionsComponent({ activeList }: Readonly<ShareListActionsProp
           onCheckedChange={setIncludeState}
           aria-label="Include selection state and history"
         />
-        <span className="text-xs font-mono text-text/60 group-hover:text-accent transition-colors">
+        <span className="text-sm font-mono text-text/70 group-hover:text-accent transition-colors">
           Include selection state and history
         </span>
       </label>
@@ -82,8 +88,8 @@ function ShareListActionsComponent({ activeList }: Readonly<ShareListActionsProp
         onChange={handleFileChange}
       />
 
-      {importError && <p className="text-xs font-mono mt-2 text-red-400">{importError}</p>}
-    </div>
+      {importError && <p className="text-xs font-mono text-red-400">{importError}</p>}
+    </section>
   );
 }
 

@@ -2,7 +2,6 @@ import { domAnimation, LazyMotion } from 'motion/react';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useShallow } from 'zustand/shallow';
 import { CycleWidget, EventCountdownBadge, MemorialBanner } from './components/cycle';
-import { Footer } from './components/Footer';
 import { MobileHeader } from './components/MobileHeader';
 import { NameManagementSidebar } from './components/sidebar';
 import { Toaster } from './components/toast';
@@ -122,7 +121,6 @@ function App() {
               <MemorialBanner />
               <EventCountdownBadge />
             </div>
-            <Footer />
           </div>
         </div>
       </div>

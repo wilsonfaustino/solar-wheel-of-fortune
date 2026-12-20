@@ -17,32 +17,40 @@ function BulkActionsPanelComponent({
   onResetList,
 }: Readonly<BulkActionsPanelProps>) {
   return (
-    <div className="px-4 py-4 flex gap-2 border-t border-t-white/10">
-      <ActionButtons
-        hasTargetContent={hasSelections}
-        onClick={onClearSelections}
-        title={hasSelections ? 'Clear selection history' : 'No selections to clear'}
-      >
-        <Eraser className="size-4" />
-        CLEAR
-      </ActionButtons>
-
-      <ConfirmDialog
-        title="Reset List?"
-        description="This will clear all selections and exclusions. Names will remain."
-        confirmLabel="Reset"
-        onConfirm={onResetList}
-        variant="danger"
-      >
+    <section aria-labelledby="round-actions-heading" className="px-4 py-3 space-y-2">
+      <h3 id="round-actions-heading" className="font-mono text-xs text-text/50">
+        Round
+      </h3>
+      <div className="grid grid-cols-2 gap-2">
         <ActionButtons
-          hasTargetContent={hasNames}
-          title={hasNames ? 'Reset selections and exclusions' : 'No names to reset'}
+          hasTargetContent={hasSelections}
+          onClick={onClearSelections}
+          title={hasSelections ? 'Set every pick count to zero' : 'No pick counts to clear'}
         >
-          <RotateCcw className="size-4" />
-          RESET
+          <Eraser className="size-4" />
+          Clear counts
         </ActionButtons>
-      </ConfirmDialog>
-    </div>
+
+        <ConfirmDialog
+          title="Reset round?"
+          description="This clears pick counts, exclusions and availability dates for every name. Names and history stay."
+          confirmLabel="Reset round"
+          onConfirm={onResetList}
+          variant="danger"
+        >
+          <ActionButtons
+            hasTargetContent={hasNames}
+            title={hasNames ? 'Clear counts, exclusions and availability' : 'No names to reset'}
+          >
+            <RotateCcw className="size-4" />
+            Reset round
+          </ActionButtons>
+        </ConfirmDialog>
+      </div>
+      <p className="font-mono text-xs text-text/50">
+        Clear counts keeps exclusions. Reset round also clears exclusions and availability.
+      </p>
+    </section>
   );
 }
 

@@ -8,7 +8,7 @@ export const Footer = () => {
   const isMatrixTheme = currentTheme === 'matrix';
 
   return (
-    <footer className="absolute bottom-0 left-1/2 -translate-x-1/2 pb-4 text-center font-mono text-text/40 text-xs sm:text-sm space-y-1">
+    <footer className="p-4 text-center font-mono text-text/65 text-xs space-y-1">
       <div>
         Created with ❤️ by{' '}
         <a

@@ -13,9 +13,11 @@ function HistoryItemComponent({ record, onDelete }: Readonly<HistoryItemProps>) 
   return (
     <div className="px-4 py-3 last:border-b-0 transition-colors group flex items-center justify-between border-b border-b-white/5 bg-transparent hover:bg-white/5">
       <div className="flex-1 min-w-0">
-        <div className="font-mono text-sm truncate text-text">{record.nameValue}</div>
+        <div className="font-mono text-sm [overflow-wrap:anywhere] text-text">
+          {record.nameValue}
+        </div>
         <div className="flex items-center gap-2 mt-1">
-          <span className="text-xs text-text/40">{formatRelativeTime(record.timestamp)}</span>
+          <span className="text-xs text-text/65">{formatRelativeTime(record.timestamp)}</span>
           {record.selectionMethod === 'volunteer' && (
             <span className="flex items-center gap-1 text-xs font-mono text-accent/60">
               <Star className="size-3" />
@@ -30,7 +32,7 @@ function HistoryItemComponent({ record, onDelete }: Readonly<HistoryItemProps>) 
         onClick={() => onDelete(record.id)}
         variant="tech-destructive"
         size="icon-sm"
-        className="ml-2 shrink-0"
+        className="ml-2 size-11 shrink-0"
         aria-label={`Delete ${record.nameValue} from history`}
       >
         <Trash2 className="size-4" />

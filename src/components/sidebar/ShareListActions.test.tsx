@@ -46,7 +46,7 @@ describe('ShareListActions', () => {
   it('exports the active list', () => {
     render(<ShareListActions activeList={list} />);
 
-    fireEvent.click(screen.getByRole('button', { name: /share/i }));
+    fireEvent.click(screen.getByRole('button', { name: /export list/i }));
 
     expect(exportListToJSON).toHaveBeenCalledWith(
       list,
@@ -57,7 +57,7 @@ describe('ShareListActions', () => {
   it('disables share when there is no active list', () => {
     render(<ShareListActions activeList={undefined} />);
 
-    expect(screen.getByRole('button', { name: /share/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /export list/i })).toBeDisabled();
   });
 
   it('imports a shared list and makes it active', async () => {
@@ -79,7 +79,7 @@ describe('ShareListActions', () => {
     render(<ShareListActions activeList={list} />);
 
     fireEvent.click(screen.getByLabelText('Include selection state and history'));
-    fireEvent.click(screen.getByRole('button', { name: /share/i }));
+    fireEvent.click(screen.getByRole('button', { name: /export list/i }));
 
     expect(exportListToJSON).toHaveBeenCalledWith(
       list,

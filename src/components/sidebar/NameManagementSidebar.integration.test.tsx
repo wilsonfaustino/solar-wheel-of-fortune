@@ -37,6 +37,23 @@ describe('NameManagementSidebar Integration Tests', () => {
     await openTab('Settings');
     expect(await screen.findByText('THEME')).toBeInTheDocument();
     expect(screen.getByText('WHEEL BEHAVIOR')).toBeInTheDocument();
+    expect(screen.getByRole('contentinfo')).toHaveTextContent('Project on');
+  });
+
+  it('keeps list options collapsed until the user opens them', async () => {
+    renderWithStore(<NameManagementSidebar />);
+    const toggle = screen.getByRole('button', { name: 'List options' });
+
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('button', { name: 'Clear counts' })).not.toBeInTheDocument();
+
+    await userEvent.click(toggle);
+
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: 'Clear counts' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Reset round' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /export list/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /import file/i })).toBeInTheDocument();
   });
 
   it('loads both calendar editors from the cycles tab', async () => {

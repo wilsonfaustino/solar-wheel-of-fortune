@@ -20,7 +20,7 @@ function SwitchSettings({
   description,
 }: Readonly<SwitchSettingsProps>) {
   return (
-    <label className="flex items-start gap-3 cursor-pointer group" htmlFor={name}>
+    <label className="flex min-h-11 items-start gap-3 cursor-pointer group" htmlFor={name}>
       <Switch
         checked={checked}
         onCheckedChange={onCheckedChange}
@@ -31,7 +31,7 @@ function SwitchSettings({
         <div className="text-sm font-mono text-text group-hover:text-accent transition-colors">
           {title}
         </div>
-        <div className="text-xs text-text/50 mt-0.5">{description}</div>
+        <div className="text-xs text-text/65 mt-0.5">{description}</div>
       </div>
     </label>
   );

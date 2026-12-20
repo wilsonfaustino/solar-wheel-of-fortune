@@ -3,6 +3,7 @@ import { memo, useState } from 'react';
 import { isRoomSyncConfigured, loadRoomSync } from '../../lib/roomSyncLoader';
 import { useNameStore } from '../../stores/useNameStore';
 import { useRoomStore } from '../../stores/useRoomStore';
+import { ConfirmDialog } from '../shared';
 import { ActionButtons } from './names-list/ActionButtons';
 
 type LiveRoomStatus = 'idle' | 'sharing' | 'copied' | 'share-failed' | 'copy-failed';
@@ -50,11 +51,17 @@ function LiveRoomActionsComponent() {
   if (!isRoomSyncConfigured) return null;
 
   return (
-    <div className="px-4 pb-4">
+    <section
+      aria-labelledby="live-room-heading"
+      className="px-4 py-3 space-y-2 border-t border-t-white/10"
+    >
+      <h3 id="live-room-heading" className="font-mono text-xs text-text/50">
+        Live room
+      </h3>
       {roomId ? (
         <>
-          <p className="text-xs font-mono text-accent mb-2">
-            LIVE ROOM: edits sync with everyone who has the link
+          <p className="text-xs font-mono text-accent">
+            Live room on. Edits sync with everyone who has the link.
           </p>
           <ActionButtons
             hasTargetContent
@@ -63,25 +70,32 @@ function LiveRoomActionsComponent() {
             className="w-full"
           >
             <Link className="size-4" />
-            {status === 'copied' ? 'COPIED' : 'COPY LINK'}
+            {status === 'copied' ? 'Copied' : 'Copy link'}
           </ActionButtons>
         </>
       ) : (
-        <ActionButtons
-          hasTargetContent={status !== 'sharing'}
-          onClick={handleShare}
-          title="Move every list into a live room. Anyone with the link can edit."
-          className="w-full"
+        <ConfirmDialog
+          title="Create live room?"
+          description="All lists on this device move into one live room, not only the active list. Anyone with the link can view and edit them. The link copies to your clipboard."
+          confirmLabel="Share all lists"
+          onConfirm={handleShare}
+          variant="warning"
         >
-          <Radio className="size-4" />
-          SHARE LIVE
-        </ActionButtons>
+          <ActionButtons
+            hasTargetContent={status !== 'sharing'}
+            title="Share every list in a live room. Anyone with the link can edit."
+            className="w-full"
+          >
+            <Radio className="size-4" />
+            Create live room
+          </ActionButtons>
+        </ConfirmDialog>
       )}
 
       {ERROR_MESSAGES[status] && (
-        <p className="text-xs font-mono mt-2 text-red-400">{ERROR_MESSAGES[status]}</p>
+        <p className="text-xs font-mono text-red-400">{ERROR_MESSAGES[status]}</p>
       )}
-    </div>
+    </section>
   );
 }
 
