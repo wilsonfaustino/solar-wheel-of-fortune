@@ -4,12 +4,18 @@ import { useShallow } from 'zustand/shallow';
 import { CycleWidget, EventCountdownBadge, MemorialBanner } from './components/cycle';
 import { MobileHeader } from './components/MobileHeader';
 import { NameManagementSidebar } from './components/sidebar';
+import { CreateListDialog } from './components/sidebar/CreateListDialog';
 import { Toaster } from './components/toast';
 import { GlitchText } from './components/ui/GlitchText';
 import { RadialWheel, type RadialWheelRef } from './components/wheel';
 import { THEMES } from './constants/themes';
 import { useKeyboardShortcuts, useMediaQuery } from './hooks';
-import { selectActiveList, selectActiveNames, useNameStore } from './stores/useNameStore';
+import {
+  isSampleList,
+  selectActiveList,
+  selectActiveNames,
+  useNameStore,
+} from './stores/useNameStore';
 import { useSettingsStore } from './stores/useSettingsStore';
 import type { Name } from './types/name';
 import { scheduleAutoExclude } from './utils/autoExclude';
@@ -20,6 +26,30 @@ const instructionText = 'CLICK CENTER TO RANDOMIZE';
 const MobileSidebar = lazy(() =>
   import('./components/sidebar/MobileSidebar').then((module) => ({ default: module.MobileSidebar }))
 );
+
+function MobileOnboarding() {
+  const sample = useNameStore((state) => isSampleList(selectActiveList(state)));
+  const [creating, setCreating] = useState(false);
+  if (!sample) return null;
+  return (
+    <>
+      <button
+        type="button"
+        className="stage-tool font-mono border border-white/15 mb-3"
+        onClick={() => setCreating(true)}
+      >
+        Create your own wheel
+      </button>
+      {creating && (
+        <CreateListDialog
+          defaultTitle=""
+          onCreateList={useNameStore.getState().createList}
+          onClose={() => setCreating(false)}
+        />
+      )}
+    </>
+  );
+}
 
 function App() {
   const wheelRef = useRef<RadialWheelRef>(null);
@@ -78,7 +108,11 @@ function App() {
     <LazyMotion features={domAnimation}>
       <div className="flex flex-col h-screen w-screen bg-background">
         {/* Mobile Header */}
-        {!isLargeScreen && <MobileHeader onToggleSidebar={handleToggleSidebar} />}
+        {!isLargeScreen && (
+          <header className="flex w-full shrink-0 items-center gap-2 px-3 py-2 font-mono sm:gap-4 sm:px-6">
+            <MobileHeader onToggleSidebar={handleToggleSidebar} />
+          </header>
+        )}
 
         {/* Main Content Area */}
         <div className="flex-1 flex overflow-hidden">
@@ -117,6 +151,7 @@ function App() {
                 {isMatrixTheme ? <GlitchText>{instructionText}</GlitchText> : instructionText}
               </div>
             </div>
+            {!isLargeScreen && !sidebarOpen && <MobileOnboarding />}
             <div className="pointer-events-none absolute bottom-16 right-4 z-10 flex flex-col items-end gap-3 lg:bottom-20 lg:right-8">
               <MemorialBanner />
               <EventCountdownBadge />

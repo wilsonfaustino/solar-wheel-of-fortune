@@ -56,4 +56,20 @@ test.describe('Mobile Sidebar', () => {
     await page.getByRole('button', { name: 'Close sidebar' }).click();
     await expect(mobilePage.drawer).toBeHidden();
   });
+
+  test('creates an empty wheel and switches lists from the header', async ({
+    page,
+    mobilePage,
+    wheelPage,
+  }) => {
+    await page.getByRole('button', { name: 'Create your own wheel' }).click();
+    await page.getByRole('textbox', { name: 'List name' }).fill('Team');
+    await page.getByRole('button', { name: 'Create', exact: true }).click();
+    await page.getByRole('button', { name: 'Add names' }).click();
+    await expect(mobilePage.drawer).toBeVisible();
+    await page.getByLabel('Close sidebar').click();
+    await page.getByRole('combobox', { name: 'Active list' }).selectOption({ index: 0 });
+    await wheelPage.verifyNamesDisplayed(12);
+    await expect(wheelPage.spinButton).toBeEnabled();
+  });
 });

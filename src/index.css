@@ -184,27 +184,6 @@ body {
   }
 }
 
-/* Mobile responsive text sizes */
-@media (max-width: 639px) {
-  html {
-    font-size: 14px;
-  }
-}
-
-/* Tablet responsive text sizes */
-@media (min-width: 640px) and (max-width: 1023px) {
-  html {
-    font-size: 15px;
-  }
-}
-
-/* Desktop text sizes */
-@media (min-width: 1024px) {
-  html {
-    font-size: 16px;
-  }
-}
-
 @keyframes pulse-glow {
   0%,
   100% {
@@ -324,6 +303,26 @@ body {
   }
 }
 
+.stage-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  gap: 0.6rem;
+  min-width: 44px;
+  min-height: 44px;
+  padding-inline: 12px;
+  border-radius: 6px;
+  color: color-mix(in srgb, var(--color-text) 75%, transparent);
+  font-size: 13px;
+}
+
+.stage-tool:hover,
+.stage-tool[aria-pressed="true"] {
+  color: var(--color-accent);
+  background: var(--color-accent-10);
+}
+
 /* Size against the actual space left by the toolbar and optional schedule. */
 .wheel-stage {
   container-type: size;
@@ -415,7 +414,8 @@ body {
   opacity: 0.7;
 }
 
-.wheel-spin:focus-visible {
+.wheel-spin:focus-visible,
+.stage-tool:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 4px;
 }
