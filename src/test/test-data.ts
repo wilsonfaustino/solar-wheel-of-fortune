@@ -1,6 +1,6 @@
 import type { Name, NameList, SelectionRecord } from '@/types/name';
 
-const now = new Date('2025-01-01T00:00:00Z');
+const now = '2025-01-01T00:00:00.000Z';
 
 const namesOnly = ['Alice', 'Bob', 'Charlie', 'Diana', 'Eve'];
 
@@ -38,7 +38,7 @@ export const sampleSelectionHistory: SelectionRecord[] = [
     id: 'rec-1',
     nameId: '1',
     nameValue: 'Alice',
-    timestamp: new Date('2025-01-01T10:00:00Z'),
+    timestamp: '2025-01-01T10:00:00.000Z',
     listId: 'default',
     sessionId: 'test-session-1',
     spinDuration: 3000,
@@ -47,7 +47,7 @@ export const sampleSelectionHistory: SelectionRecord[] = [
     id: 'rec-2',
     nameId: '2',
     nameValue: 'Bob',
-    timestamp: new Date('2025-01-01T11:00:00Z'),
+    timestamp: '2025-01-01T11:00:00.000Z',
     listId: 'default',
     sessionId: 'test-session-1',
     spinDuration: 3500,
@@ -56,7 +56,7 @@ export const sampleSelectionHistory: SelectionRecord[] = [
     id: 'rec-3',
     nameId: '3',
     nameValue: 'Charlie',
-    timestamp: new Date('2025-01-01T12:00:00Z'),
+    timestamp: '2025-01-01T12:00:00.000Z',
     listId: 'default',
     sessionId: 'test-session-1',
     spinDuration: 4000,

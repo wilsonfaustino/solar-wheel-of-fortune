@@ -192,8 +192,8 @@ describe('importList', () => {
       {
         value: 'ALICE',
         weight: 1,
-        createdAt: new Date('2026-01-01'),
-        lastSelectedAt: new Date('2026-02-01'),
+        createdAt: '2026-01-01T00:00:00.000Z',
+        lastSelectedAt: '2026-02-01T00:00:00.000Z',
         selectionCount: 3,
         isExcluded: true,
         categoryId: null,
@@ -223,7 +223,7 @@ describe('importList', () => {
               id: 'kept',
               value: 'ALICE',
               weight: 1,
-              createdAt: new Date('2025-01-01'),
+              createdAt: '2025-01-01T00:00:00.000Z',
               lastSelectedAt: null,
               selectionCount: 0,
               isExcluded: false,
@@ -232,8 +232,8 @@ describe('importList', () => {
           ],
           cycles: [],
           events: [],
-          createdAt: new Date('2025-01-01'),
-          updatedAt: new Date('2025-01-01'),
+          createdAt: '2025-01-01T00:00:00.000Z',
+          updatedAt: '2025-01-01T00:00:00.000Z',
         },
       ],
       activeListId: 'existing',
@@ -280,7 +280,7 @@ describe('importList', () => {
 
     const [record] = selectActiveHistory(useNameStore.getState());
     expect(record).toMatchObject({ nameId: 'kept', listId: 'existing', nameValue: 'ALICE' });
-    expect(record.timestamp).toEqual(new Date('2026-02-01T00:00:00.000Z'));
+    expect(record.timestamp).toBe('2026-02-01T00:00:00.000Z');
   });
 
   it('drops history records with no matching name', () => {
@@ -329,7 +329,7 @@ describe('importList', () => {
             nameId: 'kept',
             nameValue: 'ALICE',
             listId: 'existing',
-            timestamp: new Date('2026-03-01'),
+            timestamp: '2026-03-01T00:00:00.000Z',
             sessionId: '',
             spinDuration: 0,
           },
@@ -339,10 +339,10 @@ describe('importList', () => {
 
     useNameStore.getState().importList(shared);
 
-    const timestamps = selectActiveHistory(useNameStore.getState()).map((record) =>
-      record.timestamp.getTime()
+    const timestamps = selectActiveHistory(useNameStore.getState()).map(
+      (record) => record.timestamp
     );
-    expect(timestamps).toEqual([...timestamps].sort((first, second) => first - second));
+    expect(timestamps).toEqual([...timestamps].sort());
     expect(selectActiveHistory(useNameStore.getState()).at(-1)?.id).toBe('local');
   });
 

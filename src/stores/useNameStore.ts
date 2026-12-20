@@ -13,6 +13,7 @@ import type {
 } from '../types/name';
 import { filterValidNames, isUnavailableToday } from '../utils/name';
 import type { ParsedSharedList } from '../utils/shareList';
+import { byTimestamp, nowTimestamp, readTimestamp } from '../utils/timestamp';
 // Loads first so the settings store copies the legacy theme before this store rewrites its saved value.
 import './useSettingsStore';
 
@@ -25,7 +26,7 @@ function createName(value: string): Name {
     id: generateId(),
     value,
     weight: 1.0,
-    createdAt: new Date(),
+    createdAt: nowTimestamp(),
     lastSelectedAt: null,
     selectionCount: 0,
     isExcluded: false,
@@ -34,6 +35,7 @@ function createName(value: string): Name {
 }
 
 function createEmptyList(title: string, description?: string): NameList {
+  const createdAt = nowTimestamp();
   return {
     id: generateId(),
     title,
@@ -42,8 +44,8 @@ function createEmptyList(title: string, description?: string): NameList {
     cycles: [],
     events: [],
     history: [],
-    createdAt: new Date(),
-    updatedAt: new Date(),
+    createdAt,
+    updatedAt: createdAt,
   };
 }
 
@@ -54,7 +56,7 @@ function keepLatestRecords(history: SelectionRecord[]): SelectionRecord[] {
   return history.slice(-HISTORY_LIMIT);
 }
 
-const STORE_VERSION = 1;
+const STORE_VERSION = 2;
 
 type PersistedState = Pick<NameState, 'lists' | 'activeListId'>;
 
@@ -68,6 +70,35 @@ function migrateToPerListHistory(persisted: Record<string, unknown>): Record<str
     lists: rest.lists.map((list) => ({
       ...list,
       history: keepLatestRecords(globalHistory.filter((record) => record.listId === list.id)),
+    })),
+  };
+}
+
+/**
+ * Version 1 kept the date fields as whatever JSON made of a Date; version 2 keeps canonical ISO text.
+ * A value that is not a date (an invalid Date saves as null) gets the migration time, or drops the record.
+ */
+function migrateToISOTimestamps(persisted: Record<string, unknown>): Record<string, unknown> {
+  const { lists } = persisted as { lists?: NameList[] };
+  if (!lists) return persisted;
+  const migratedAt = nowTimestamp();
+  return {
+    ...persisted,
+    lists: lists.map((list) => ({
+      ...list,
+      createdAt: readTimestamp(list.createdAt) ?? migratedAt,
+      updatedAt: readTimestamp(list.updatedAt) ?? migratedAt,
+      names: (list.names ?? []).map((name) => ({
+        ...name,
+        createdAt: readTimestamp(name.createdAt) ?? migratedAt,
+        lastSelectedAt: readTimestamp(name.lastSelectedAt),
+      })),
+      history: (list.history ?? [])
+        .flatMap((record) => {
+          const timestamp = readTimestamp(record.timestamp);
+          return timestamp ? [{ ...record, timestamp }] : [];
+        })
+        .sort(byTimestamp),
     })),
   };
 }
@@ -177,14 +208,11 @@ function mergeHistory(
   history: ParsedSharedList['history'],
   names: Map<string, Name>
 ) {
-  const known = new Set(
-    target.history.map((record) => `${record.nameId}:${new Date(record.timestamp).getTime()}`)
-  );
+  const known = new Set(target.history.map((record) => `${record.nameId}:${record.timestamp}`));
   for (const record of history) {
     const name = names.get(record.nameValue);
     if (!name) continue;
-    const timestamp = new Date(record.timestamp);
-    const key = `${name.id}:${timestamp.getTime()}`;
+    const key = `${name.id}:${record.timestamp}`;
     if (known.has(key)) continue;
     known.add(key);
     target.history.push({
@@ -192,13 +220,13 @@ function mergeHistory(
       nameId: name.id,
       nameValue: record.nameValue,
       listId: target.id,
-      timestamp,
+      timestamp: record.timestamp,
       sessionId: record.sessionId ?? '',
       spinDuration: record.spinDuration ?? 0,
       selectionMethod: record.selectionMethod,
     });
   }
-  target.history.sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
+  target.history.sort(byTimestamp);
   target.history = keepLatestRecords(target.history);
 }
 
@@ -238,7 +266,7 @@ function createNameStore(set: (recipe: (draft: NameState) => void) => void): Nam
   function withActiveList(edit: Mutation<[NameList]>) {
     set((draft) => {
       const list = selectActiveList(draft);
-      if (list && edit(list) !== false) list.updatedAt = new Date();
+      if (list && edit(list) !== false) list.updatedAt = nowTimestamp();
     });
   }
 
@@ -314,7 +342,7 @@ function createNameStore(set: (recipe: (draft: NameState) => void) => void): Nam
         const names = mergeNames(target, shared);
         mergeSchedule(target, shared);
         mergeHistory(target, shared.history, names);
-        target.updatedAt = new Date();
+        target.updatedAt = nowTimestamp();
         draft.activeListId = target.id;
       });
     },
@@ -352,7 +380,7 @@ function createNameStore(set: (recipe: (draft: NameState) => void) => void): Nam
         const list = draft.lists.find((l) => l.id === listId);
         if (list) {
           list.title = title.trim() || 'Untitled List';
-          list.updatedAt = new Date();
+          list.updatedAt = nowTimestamp();
         }
       });
     },
@@ -394,8 +422,9 @@ function createNameStore(set: (recipe: (draft: NameState) => void) => void): Nam
     selectName: (nameId, selectionMethod) =>
       withActiveName(nameId, (name, activeList) => {
         if (name.isExcluded || isUnavailableToday(name)) return false;
+        const timestamp = nowTimestamp();
         name.selectionCount += 1;
-        name.lastSelectedAt = new Date();
+        name.lastSelectedAt = timestamp;
         // A volunteer leaves the draw at once; a wheel pick leaves it later, through the auto-exclude setting
         if (selectionMethod === 'volunteer') name.isExcluded = true;
 
@@ -404,7 +433,7 @@ function createNameStore(set: (recipe: (draft: NameState) => void) => void): Nam
           nameId,
           nameValue: name.value,
           listId: activeList.id,
-          timestamp: new Date(),
+          timestamp,
           sessionId: '',
           spinDuration: 0,
           selectionMethod,
@@ -440,6 +469,7 @@ export const useNameStore = create<NameStore>()(
     migrate: (persisted, version) => {
       let state = persisted as Record<string, unknown>;
       if (version < 1) state = migrateToPerListHistory(state);
+      if (version < 2) state = migrateToISOTimestamps(state);
       return state as PersistedState;
     },
   })

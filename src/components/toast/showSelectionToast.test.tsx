@@ -16,7 +16,7 @@ describe('showSelectionToast', () => {
     id: 'test-id',
     value: 'Test Name',
     weight: 1,
-    createdAt: new Date('2025-12-15T10:00:00'),
+    createdAt: '2025-12-15T10:00:00.000Z',
     lastSelectedAt: null,
     selectionCount: 2,
     isExcluded: false,

@@ -45,10 +45,6 @@ function snapshotRoom(roomId: string): RoomData {
   return buildRoomData(useNameStore.getState().lists, roomId);
 }
 
-function timestampOf(record: SelectionRecord): number {
-  return new Date(record.timestamp).getTime();
-}
-
 function fingerprintRoom(roomId: string): string {
   return JSON.stringify(snapshotRoom(roomId));
 }
@@ -106,8 +102,7 @@ function applyRoomData(
       .flatMap((list) => list.history)
       .filter((record) => !knownRecordIds.has(record.id))
       .reduce<SelectionRecord | undefined>(
-        (latest, record) =>
-          !latest || timestampOf(record) >= timestampOf(latest) ? record : latest,
+        (latest, record) => (!latest || record.timestamp >= latest.timestamp ? record : latest),
         undefined
       );
     const selectedName = remoteLists

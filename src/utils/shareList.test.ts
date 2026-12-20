@@ -9,8 +9,8 @@ const list: NameList = {
       id: 'n1',
       value: 'ALICE',
       weight: 1,
-      createdAt: new Date('2026-01-01'),
-      lastSelectedAt: new Date('2026-02-01'),
+      createdAt: '2026-01-01T00:00:00.000Z',
+      lastSelectedAt: '2026-02-01T00:00:00.000Z',
       selectionCount: 3,
       isExcluded: true,
       categoryId: null,
@@ -24,14 +24,14 @@ const list: NameList = {
       nameId: 'n1',
       nameValue: 'ALICE',
       listId: 'list-1',
-      timestamp: new Date('2026-02-01'),
+      timestamp: '2026-02-01T00:00:00.000Z',
       sessionId: 's1',
       spinDuration: 4000,
       selectionMethod: 'wheel',
     },
   ],
-  createdAt: new Date('2026-01-01'),
-  updatedAt: new Date('2026-01-01'),
+  createdAt: '2026-01-01T00:00:00.000Z',
+  updatedAt: '2026-01-01T00:00:00.000Z',
 };
 
 let capturedContent = '';
@@ -63,11 +63,64 @@ describe('shareList', () => {
     expect(parsed.events[0]).toMatchObject({ name: 'Demo', start: '2026-02-10' });
   });
 
+  it('writes the same share text as before dates became ISO strings', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-03-04T10:00:00Z'));
+    const content = captureExport();
+    vi.useRealTimers();
+
+    expect(content).toBe(`{
+  "metadata": {
+    "exportDate": "2026-03-04T10:00:00.000Z",
+    "format": "name-list-v2",
+    "includesState": true
+  },
+  "list": {
+    "title": "Squad A",
+    "names": [
+      {
+        "value": "ALICE",
+        "weight": 1,
+        "isExcluded": true,
+        "selectionCount": 3,
+        "lastSelectedAt": "2026-02-01T00:00:00.000Z"
+      }
+    ],
+    "cycles": [
+      {
+        "id": "c1",
+        "name": "Q1",
+        "start": "2026-01-01",
+        "end": "2026-03-31",
+        "cooldownWeeks": 2
+      }
+    ],
+    "events": [
+      {
+        "id": "e1",
+        "name": "Demo",
+        "start": "2026-02-10",
+        "end": "2026-02-11"
+      }
+    ],
+    "history": [
+      {
+        "nameValue": "ALICE",
+        "timestamp": "2026-02-01T00:00:00.000Z",
+        "sessionId": "s1",
+        "spinDuration": 4000,
+        "selectionMethod": "wheel"
+      }
+    ]
+  }
+}`);
+  });
+
   it('keeps selection state and the list history', () => {
     const parsed = parseSharedList(captureExport());
 
     expect(parsed.names[0]).toMatchObject({ selectionCount: 3, isExcluded: true });
-    expect(parsed.names[0].lastSelectedAt).toEqual(new Date('2026-02-01'));
+    expect(parsed.names[0].lastSelectedAt).toBe('2026-02-01T00:00:00.000Z');
     expect(parsed.history.map((record) => record.nameValue)).toEqual(['ALICE']);
   });
 
@@ -128,6 +181,30 @@ describe('shareList', () => {
         lastSelectedAt: null,
       }),
     ]);
+  });
+
+  it('normalizes imported dates so the same instant has one spelling', () => {
+    const file = JSON.stringify({
+      metadata: { format: 'name-list-v2', includesState: true },
+      list: {
+        names: [{ value: 'ALICE', lastSelectedAt: '2026-02-01T01:00:00+01:00' }],
+        history: [{ nameValue: 'ALICE', timestamp: '2026-02-01T00:00:00Z' }],
+      },
+    });
+
+    const parsed = parseSharedList(file);
+
+    expect(parsed.names[0].lastSelectedAt).toBe('2026-02-01T00:00:00.000Z');
+    expect(parsed.history[0].timestamp).toBe('2026-02-01T00:00:00.000Z');
+  });
+
+  it('rejects a file with a history timestamp that is not a date', () => {
+    const file = JSON.stringify({
+      metadata: { format: 'name-list-v2' },
+      list: { names: ['ALICE'], history: [{ nameValue: 'ALICE', timestamp: 'yesterday' }] },
+    });
+
+    expect(() => parseSharedList(file)).toThrow('Invalid timestamp: yesterday');
   });
 
   it('skips name entries without a usable value', () => {
