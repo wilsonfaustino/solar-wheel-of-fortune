@@ -22,13 +22,13 @@ function EventCountdownBadgeComponent() {
     <div
       data-testid="event-countdown-badge"
       className={cn(
-        'flex items-center gap-3 border px-4 py-3 font-mono',
+        'flex max-w-full items-center gap-3 border px-4 py-2 font-mono',
         isActive ? 'border-accent bg-accent-10' : 'border-border-light bg-black/90'
       )}
     >
       <CalendarClock className={cn('size-5', isActive ? 'text-accent' : 'text-text/50')} />
-      <div className="flex flex-col gap-1">
-        <span className="text-[10px] tracking-[0.2em] text-text/40">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 [overflow-wrap:anywhere]">
+        <span className="text-[10px] tracking-[0.2em] text-text/65">
           {isActive ? 'HAPPENING NOW' : 'NEXT EVENT'}
         </span>
         <span className="text-sm tracking-[0.18em] text-text">{event.name.toUpperCase()}</span>

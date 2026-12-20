@@ -17,10 +17,10 @@ describe('App - Wheel Selection', () => {
     lastSelectedAt: null,
   });
 
-  const waitForSelection = async () => {
+  const waitForSelection = async (expected = 1) => {
     // Reduced motion ends the spin on the next animation frames
     for (let frame = 0; frame < 20; frame++) {
-      if (selectActiveHistory(useNameStore.getState()).length > 0) return;
+      if (selectActiveHistory(useNameStore.getState()).length >= expected) return;
       await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
     }
   };
@@ -63,7 +63,7 @@ describe('App - Wheel Selection', () => {
 
   test('records the pick at once and excludes it after the delay', async () => {
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: /randomize selection/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^spin$/i }));
     await waitForSelection();
 
     const [record] = selectActiveHistory(useNameStore.getState());
@@ -76,5 +76,27 @@ describe('App - Wheel Selection', () => {
     });
 
     expect(pickedName()?.isExcluded).toBe(true);
+    expect(screen.getByTestId('wheel-result')).toHaveTextContent(record.nameValue);
+    expect(document.querySelector('#names-container text[font-weight="600"]')).toBeNull();
+    act(() => {
+      useNameStore.getState().createList('New team');
+    });
+    expect(screen.queryByTestId('wheel-result')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add names' })).toBeEnabled();
+  });
+
+  test('an immediate second spin cannot redraw the pending exclusion', async () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Spin' }));
+    await waitForSelection();
+    fireEvent.click(screen.getByRole('button', { name: 'Spin again' }));
+    await waitForSelection(2);
+    const [first, second] = selectActiveHistory(useNameStore.getState());
+    expect(second.nameId).not.toBe(first.nameId);
+    expect(
+      selectActiveList(useNameStore.getState())?.names.find((n) => n.id === first.nameId)
+        ?.isExcluded
+    ).toBe(true);
+    expect(screen.getByTestId('wheel-result')).toHaveTextContent(second.nameValue);
   });
 });

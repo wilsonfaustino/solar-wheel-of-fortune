@@ -45,7 +45,7 @@ export const useSettingsStore = create<SettingsState>()(
       autoExcludeEnabled: true,
       clearSelectionAfterExclude: false,
       soundEnabled: false,
-      memorialBannerEnabled: true,
+      memorialBannerEnabled: false,
       currentTheme: DEFAULT_THEME,
 
       setAutoExclude: (enabled) => set({ autoExcludeEnabled: enabled }),

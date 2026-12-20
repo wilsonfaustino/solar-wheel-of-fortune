@@ -24,7 +24,8 @@ describe('NameManagementSidebar Integration Tests', () => {
   it('shows a volunteer pick in history and keeps the name when returning', async () => {
     useNameStore.getState().addName('Dana');
     renderWithStore(<NameManagementSidebar />);
-    await userEvent.click(screen.getByLabelText('Volunteer DANA'));
+    await userEvent.click(screen.getByRole('button', { name: 'Actions for DANA' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: /volunteer/i }));
     await openTab('History');
     expect(await screen.findByText('VOLUNTEER')).toBeInTheDocument();
     await openTab('Names');
@@ -36,6 +37,23 @@ describe('NameManagementSidebar Integration Tests', () => {
     await openTab('Settings');
     expect(await screen.findByText('THEME')).toBeInTheDocument();
     expect(screen.getByText('WHEEL BEHAVIOR')).toBeInTheDocument();
+    expect(screen.getByRole('contentinfo')).toHaveTextContent('Project on');
+  });
+
+  it('keeps list options collapsed until the user opens them', async () => {
+    renderWithStore(<NameManagementSidebar />);
+    const toggle = screen.getByRole('button', { name: 'List options' });
+
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('button', { name: 'Clear counts' })).not.toBeInTheDocument();
+
+    await userEvent.click(toggle);
+
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: 'Clear counts' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Reset round' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /export list/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /import file/i })).toBeInTheDocument();
   });
 
   it('loads both calendar editors from the cycles tab', async () => {
@@ -87,8 +105,8 @@ describe('NameManagementSidebar Integration Tests', () => {
       expect(screen.getByText(/updated user/i)).toBeInTheDocument();
 
       // Step 3: Delete name (no confirmation dialog for single name delete)
-      const deleteButton = screen.getByLabelText('Delete UPDATED USER');
-      await user.click(deleteButton);
+      await user.click(screen.getByRole('button', { name: 'Actions for UPDATED USER' }));
+      await user.click(await screen.findByRole('menuitem', { name: /delete/i }));
 
       // Verify name deleted from store and UI
       await waitFor(() => {
@@ -121,7 +139,7 @@ describe('NameManagementSidebar Integration Tests', () => {
       const listNameInput = await screen.findByLabelText('List name');
       await user.clear(listNameInput);
       await user.type(listNameInput, 'Team B');
-      await user.click(screen.getByRole('button', { name: 'CREATE' }));
+      await user.click(screen.getByRole('button', { name: 'Create' }));
 
       // Verify new list created and active
       await waitFor(() => {
@@ -152,7 +170,7 @@ describe('NameManagementSidebar Integration Tests', () => {
       // Step 4: Switch back to default list
       await user.click(screen.getByRole('button', { name: /active list team b/i }));
       const menu = await screen.findByRole('menu');
-      await user.click(within(menu).getByRole('button', { name: /^default list \d+ names$/i }));
+      await user.click(within(menu).getByRole('menuitem', { name: /^default list \d+ names?$/i }));
 
       // Verify list switched and names isolated
       await waitFor(() => {
@@ -199,9 +217,8 @@ describe('NameManagementSidebar Integration Tests', () => {
       const user = userEvent.setup();
 
       // Step 1: Exclude Bob (second name, index 1)
-      const excludeButtons = screen.getAllByLabelText('Exclude name', { selector: 'button' });
-      const bobExcludeButton = excludeButtons[1];
-      await user.click(bobExcludeButton);
+      await user.click(screen.getByRole('button', { name: 'Actions for Bob' }));
+      await user.click(await screen.findByRole('menuitem', { name: /exclude from spins/i }));
 
       // Verify Bob excluded in store
       await waitFor(() => {
@@ -225,9 +242,8 @@ describe('NameManagementSidebar Integration Tests', () => {
       expect(selectableNames?.some((n) => n.value === 'Bob')).toBe(false);
 
       // Step 3: Re-include Bob
-      const includeButtons = screen.getAllByLabelText('Include name', { selector: 'button' });
-      // After exclusion, Bob's button is now "Include name"
-      await user.click(includeButtons[0]);
+      await user.click(screen.getByRole('button', { name: 'Actions for Bob' }));
+      await user.click(await screen.findByRole('menuitem', { name: /include in spins/i }));
 
       // Verify Bob re-included in store
       await waitFor(() => {
@@ -248,27 +264,27 @@ describe('NameManagementSidebar Integration Tests', () => {
     });
   });
 
-  describe('Bulk Import Flow', () => {
-    it('should open modal, paste names, import, and close with Escape', async () => {
+  describe('Paste Names Flow', () => {
+    it('should open modal, paste names, add them, and close with Escape', async () => {
       renderWithStore(<NameManagementSidebar />);
       const user = userEvent.setup();
 
       // Step 1: Open bulk import modal
-      const bulkImportButton = screen.getByRole('button', { name: /bulk import/i });
+      const bulkImportButton = screen.getByRole('button', { name: 'Paste names' });
       await user.click(bulkImportButton);
 
       // Verify Radix Dialog opened
       await waitFor(() => {
         expect(screen.getByRole('dialog')).toBeInTheDocument();
       });
-      expect(screen.getByPlaceholderText(/paste names/i)).toBeInTheDocument();
+      expect(screen.getByRole('textbox', { name: 'Paste names' })).toBeInTheDocument();
 
       // Step 2: Paste names in textarea
-      const textarea = screen.getByPlaceholderText(/paste names/i);
+      const textarea = screen.getByRole('textbox', { name: 'Paste names' });
       await user.type(textarea, 'Frank\nGrace\nHeidi');
 
       // Step 3: Submit form
-      await user.click(screen.getByRole('button', { name: /import/i }));
+      await user.click(screen.getByRole('button', { name: 'Add names' }));
 
       // Verify names added to store
       await waitFor(() => {

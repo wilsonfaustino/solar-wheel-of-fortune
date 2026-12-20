@@ -1,4 +1,5 @@
-import { Edit2, Eye, EyeOff, Hand, Trash2, UserCheck, UserX } from 'lucide-react';
+import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
+import { Edit2, Eye, EyeOff, Hand, MoreVertical, Trash2, UserCheck, UserX } from 'lucide-react';
 import { lazy, memo, Suspense, useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { MAX_NAME_LENGTH } from '../../constants/defaults';
@@ -12,6 +13,9 @@ import {
 } from '../../utils/name';
 import { Button } from '../ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip';
+
+const MENU_ITEM_CLASS =
+  'flex min-h-11 cursor-pointer items-center gap-3 px-4 text-text outline-none data-highlighted:bg-white/10';
 
 const UnavailabilityDialog = lazy(() =>
   import('./UnavailabilityDialog').then((module) => ({ default: module.UnavailabilityDialog }))
@@ -34,32 +38,6 @@ export interface NameActions {
 interface NameListItemProps extends NameActions {
   name: Name;
   today?: string;
-}
-
-interface UnavailabilityButtonProps {
-  nameValue: string;
-  isUnavailable: boolean;
-  onOpen: () => void;
-}
-
-function UnavailabilityButton({
-  nameValue,
-  isUnavailable,
-  onOpen,
-}: Readonly<UnavailabilityButtonProps>) {
-  return (
-    <Button
-      type="button"
-      onClick={onOpen}
-      variant="tech-ghost"
-      size="icon-sm"
-      className={isUnavailable ? 'opacity-30' : 'text-accent opacity-70'}
-      aria-label={`Set availability for ${nameValue}`}
-      title="Set availability"
-    >
-      {isUnavailable ? <UserX className="size-4" /> : <UserCheck className="size-4" />}
-    </Button>
-  );
 }
 
 function ReturnDayLabel({ name, today }: Readonly<{ name: Name; today: string }>) {
@@ -105,6 +83,7 @@ function NameListItemComponent({
   const [isAvailabilityOpen, setIsAvailabilityOpen] = useState(false);
   const [editValue, setEditValue] = useState(name.value);
   const inputRef = useRef<HTMLInputElement>(null);
+  const skipFocusRestoreRef = useRef(false);
   const isUnavailable = isUnavailableToday(name, today);
 
   useEffect(() => {
@@ -113,6 +92,11 @@ function NameListItemComponent({
       inputRef.current.select();
     }
   }, [isEditing]);
+
+  const startEditing = () => {
+    setEditValue(name.value);
+    setIsEditing(true);
+  };
 
   const handleSave = () => {
     const trimmed = editValue.trim();
@@ -131,13 +115,14 @@ function NameListItemComponent({
     <div
       data-testid={`name-item-${name.id}`}
       className={cn(
-        'px-4 py-3 last:border-b-0 transition-colors group bg-transparent border-b border-b-white/5 hover:bg-white/5',
+        'pl-4 pr-1 last:border-b-0 transition-colors bg-transparent border-b border-b-white/5 hover:bg-white/5',
         name.isExcluded || isUnavailable ? 'opacity-50' : 'opacity-100'
       )}
     >
       {isEditing ? (
         <input
           ref={inputRef}
+          aria-label={`Edit ${name.value}`}
           type="text"
           value={editValue}
           onChange={(e) => setEditValue(e.target.value)}
@@ -146,19 +131,28 @@ function NameListItemComponent({
             if (e.key === 'Enter') handleSave();
             if (e.key === 'Escape') handleCancel();
           }}
-          className="w-full px-2 py-1 font-mono text-sm text-text bg-black/50 border border-accent shadow-none focus:outline-none focus:shadow-accent focus:shadow-xs"
+          className="w-full min-h-11 px-2 py-1 font-mono text-sm text-text bg-black/50 border border-accent shadow-none focus:outline-none focus:shadow-accent focus:shadow-xs"
           maxLength={MAX_NAME_LENGTH}
         />
       ) : (
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-1">
           <button
             type="button"
-            onDoubleClick={() => setIsEditing(true)}
-            className="flex-1 text-left flex flex-col items-start gap-0.5"
+            onDoubleClick={startEditing}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                startEditing();
+              }
+            }}
+            className="min-h-11 min-w-0 flex-1 text-left flex flex-col items-start justify-center gap-0.5"
           >
-            <span className="flex items-center gap-2">
+            <span className="flex flex-wrap items-center gap-x-2">
               <span
-                className={cn('font-mono text-sm text-text', name.isExcluded && 'line-through')}
+                className={cn(
+                  'font-mono text-sm text-text break-words [overflow-wrap:anywhere]',
+                  name.isExcluded && 'line-through'
+                )}
               >
                 {name.value}
               </span>
@@ -171,56 +165,76 @@ function NameListItemComponent({
             <ReturnDayLabel name={name} today={today} />
           </button>
 
-          <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-            {!name.isExcluded && !isUnavailable && (
+          <DropdownMenu.Root>
+            <DropdownMenu.Trigger asChild>
               <Button
                 type="button"
-                onClick={() => onVolunteer(name.id)}
                 variant="tech-ghost"
                 size="icon-sm"
-                className="text-accent opacity-70"
-                aria-label={`Volunteer ${name.value}`}
-                title="Mark as volunteer (skip wheel)"
+                className="size-11 text-text/65 hover:text-accent"
+                aria-label={`Actions for ${name.value}`}
               >
-                <Hand className="size-4" />
+                <MoreVertical className="size-5" />
               </Button>
-            )}
-            <UnavailabilityButton
-              nameValue={name.value}
-              isUnavailable={isUnavailable}
-              onOpen={() => setIsAvailabilityOpen(true)}
-            />
-            <Button
-              type="button"
-              onClick={() => onToggleExclude(name.id)}
-              variant="tech-ghost"
-              size="icon-sm"
-              className={name.isExcluded ? 'opacity-30' : 'text-accent opacity-70'}
-              aria-label={name.isExcluded ? 'Include name' : 'Exclude name'}
-              title={name.isExcluded ? 'Include in spins' : 'Exclude from spins'}
-            >
-              {name.isExcluded ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-            </Button>
-            <Button
-              type="button"
-              onClick={() => setIsEditing(true)}
-              variant="tech-ghost"
-              size="icon-sm"
-              className="text-accent opacity-70"
-              aria-label={`Edit ${name.value}`}
-            >
-              <Edit2 className="size-4" />
-            </Button>
-            <Button
-              type="button"
-              onClick={() => onDelete(name.id)}
-              variant="tech-destructive"
-              size="icon-sm"
-              aria-label={`Delete ${name.value}`}
-            >
-              <Trash2 className="size-4" />
-            </Button>
-          </div>
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Content
+                align="end"
+                collisionPadding={8}
+                onCloseAutoFocus={(event) => {
+                  if (skipFocusRestoreRef.current) {
+                    event.preventDefault();
+                    skipFocusRestoreRef.current = false;
+                  }
+                }}
+                className="z-50 min-w-48 backdrop-blur-sm bg-black/90 border border-border-light font-mono text-sm tracking-wider focus:outline-none"
+              >
+                {!name.isExcluded && !isUnavailable && (
+                  <DropdownMenu.Item
+                    onSelect={() => onVolunteer(name.id)}
+                    className={MENU_ITEM_CLASS}
+                  >
+                    <Hand className="size-4" />
+                    Volunteer
+                  </DropdownMenu.Item>
+                )}
+                <DropdownMenu.Item
+                  onSelect={() => {
+                    skipFocusRestoreRef.current = true;
+                    setIsAvailabilityOpen(true);
+                  }}
+                  className={MENU_ITEM_CLASS}
+                >
+                  {isUnavailable ? <UserX className="size-4" /> : <UserCheck className="size-4" />}
+                  Set availability
+                </DropdownMenu.Item>
+                <DropdownMenu.Item
+                  onSelect={() => onToggleExclude(name.id)}
+                  className={MENU_ITEM_CLASS}
+                >
+                  {name.isExcluded ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                  {name.isExcluded ? 'Include in spins' : 'Exclude from spins'}
+                </DropdownMenu.Item>
+                <DropdownMenu.Item
+                  onSelect={() => {
+                    skipFocusRestoreRef.current = true;
+                    startEditing();
+                  }}
+                  className={MENU_ITEM_CLASS}
+                >
+                  <Edit2 className="size-4" />
+                  Edit
+                </DropdownMenu.Item>
+                <DropdownMenu.Item
+                  onSelect={() => onDelete(name.id)}
+                  className={cn(MENU_ITEM_CLASS, 'text-red-400 data-highlighted:bg-red-500/20')}
+                >
+                  <Trash2 className="size-4" />
+                  Delete
+                </DropdownMenu.Item>
+              </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>
         </div>
       )}
       {isAvailabilityOpen && (

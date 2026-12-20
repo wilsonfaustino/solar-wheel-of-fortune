@@ -10,7 +10,7 @@ export class MobilePage extends BasePage {
     super(page);
     // Hamburger menu button (only visible on mobile)
     this.menuButton = page.getByRole('button', { name: /toggle sidebar menu/i });
-    // Drawer dialog
+    // Bottom sheet dialog
     this.drawer = page.getByRole('dialog');
     // Overlay backdrop - Use specific class combination for the overlay
     this.drawerOverlay = page.locator('.fixed.inset-0.z-30.bg-black\\/70.backdrop-blur-sm');
@@ -22,7 +22,7 @@ export class MobilePage extends BasePage {
   }
 
   async closeDrawerViaOverlay() {
-    // The drawer covers the overlay's left side, so click near its right edge
+    // The sheet leaves a strip of backdrop above it
     const overlayBox = await this.drawerOverlay.boundingBox();
     if (!overlayBox) throw new Error('Drawer overlay is not visible');
     await this.drawerOverlay.click({ position: { x: overlayBox.width - 10, y: 10 } });

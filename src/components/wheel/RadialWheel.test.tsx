@@ -79,7 +79,7 @@ describe('RadialWheel', () => {
 
   it('should render spin button', () => {
     render(<RadialWheel names={MOCK_NAMES} onSelect={vi.fn()} />);
-    expect(screen.getByRole('button', { name: /randomize selection/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^spin$/i })).toBeInTheDocument();
   });
 
   it('should render with empty names list', () => {
@@ -97,13 +97,19 @@ describe('RadialWheel', () => {
     act(() => {
       (mockDiv.mock.calls[mockDiv.mock.calls.length - 1][0].onAnimationComplete as () => void)();
     });
-    expect(screen.getByText('Alice')).toHaveAttribute('fill', 'var(--color-accent)');
+    expect(screen.getByText('Alice', { selector: 'text' })).toHaveAttribute(
+      'fill',
+      'var(--color-accent)'
+    );
 
     act(() => {
       wheelRef.current?.clearSelection();
     });
 
-    expect(screen.getByText('Alice')).toHaveAttribute('fill', 'var(--color-text)');
+    expect(screen.getByText('Alice', { selector: 'text' })).toHaveAttribute(
+      'fill',
+      'var(--color-text)'
+    );
   });
 
   it('should not call onSelect when spin is called with empty names list', () => {
@@ -120,13 +126,13 @@ describe('RadialWheel', () => {
 
   it('should disable the spin button when names list is empty', () => {
     render(<RadialWheel names={[]} onSelect={vi.fn()} />);
-    const spinButton = screen.getByRole('button', { name: /randomize selection/i });
+    const spinButton = screen.getByRole('button', { name: /^spin$/i });
     expect(spinButton).toBeDisabled();
   });
 
   it('should enable the spin button when names are present', () => {
     render(<RadialWheel names={MOCK_NAMES} onSelect={vi.fn()} />);
-    const spinButton = screen.getByRole('button', { name: /randomize selection/i });
+    const spinButton = screen.getByRole('button', { name: /^spin$/i });
     expect(spinButton).not.toBeDisabled();
   });
 
@@ -138,14 +144,14 @@ describe('RadialWheel', () => {
       wheelRef.current?.spin();
     });
 
-    const spinButton = screen.getByRole('button', { name: /randomize selection/i });
+    const spinButton = screen.getByRole('button', { name: /^spin$/i });
     expect(spinButton).toBeDisabled();
   });
 
   it('should disable the spin button after CenterButton click', async () => {
     const user = userEvent.setup();
     render(<RadialWheel names={MOCK_NAMES} onSelect={vi.fn()} />);
-    const spinButton = screen.getByRole('button', { name: /randomize selection/i });
+    const spinButton = screen.getByRole('button', { name: /^spin$/i });
 
     await user.click(spinButton);
 
@@ -160,7 +166,7 @@ describe('RadialWheel', () => {
       wheelRef.current?.spin();
     });
 
-    const spinButton = screen.getByRole('button', { name: /randomize selection/i });
+    const spinButton = screen.getByRole('button', { name: /^spin$/i });
     expect(spinButton).toBeDisabled();
 
     // Calling spin a second time while spinning should be a no-op
@@ -196,8 +202,7 @@ describe('RadialWheel', () => {
       expect.objectContaining({ id: expect.any(String), value: expect.any(String) })
     );
 
-    // After animation completes, spinning state is cleared and button re-enables
-    const spinButton = screen.getByRole('button', { name: /randomize selection/i });
+    const spinButton = screen.getByRole('button', { name: /^spin again$/i });
     expect(spinButton).not.toBeDisabled();
   });
 
@@ -220,8 +225,11 @@ describe('RadialWheel', () => {
       const names = [markUnavailable(MOCK_NAMES[0]), MOCK_NAMES[1]];
       render(<RadialWheel names={names} onSelect={vi.fn()} />);
 
-      expect(screen.getByText('Alice')).toHaveAttribute('data-unavailable', 'true');
-      expect(screen.getByText('Bob')).not.toHaveAttribute('data-unavailable');
+      expect(screen.getByText('Alice', { selector: 'text' })).toHaveAttribute(
+        'data-unavailable',
+        'true'
+      );
+      expect(screen.getByText('Bob', { selector: 'text' })).not.toHaveAttribute('data-unavailable');
     });
 
     it('should disable spin when every name is unavailable', () => {
@@ -235,7 +243,7 @@ describe('RadialWheel', () => {
         wheelRef.current?.spin();
       });
 
-      expect(screen.getByRole('button', { name: /randomize selection/i })).toBeDisabled();
+      expect(screen.getByRole('button', { name: /^spin$/i })).toBeDisabled();
       expect(onSelect).not.toHaveBeenCalled();
     });
 
@@ -289,14 +297,23 @@ describe('RadialWheel', () => {
         wheelRef.current?.spin();
       });
       completeAnimation();
-      expect(screen.getByText('Alice')).toHaveAttribute('fill', 'var(--color-accent)');
+      expect(screen.getByText('Alice', { selector: 'text' })).toHaveAttribute(
+        'fill',
+        'var(--color-accent)'
+      );
 
       rerender(
         <RadialWheel ref={wheelRef} names={[markUnavailable(MOCK_NAMES[0])]} onSelect={vi.fn()} />
       );
 
-      expect(screen.getByText('Alice')).toHaveAttribute('fill', 'var(--color-text)');
-      expect(screen.getByText('Alice')).toHaveAttribute('data-unavailable', 'true');
+      expect(screen.getByText('Alice', { selector: 'text' })).toHaveAttribute(
+        'fill',
+        'var(--color-text)'
+      );
+      expect(screen.getByText('Alice', { selector: 'text' })).toHaveAttribute(
+        'data-unavailable',
+        'true'
+      );
     });
 
     it('should not select a name marked unavailable during the spin', () => {
@@ -354,7 +371,10 @@ describe('RadialWheel', () => {
 
       expect(onSelect).toHaveBeenCalledTimes(1);
       expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: BOB.id }));
-      expect(screen.getByText('Bob')).toHaveAttribute('fill', 'var(--color-accent)');
+      expect(screen.getByText('Bob', { selector: 'text' })).toHaveAttribute(
+        'fill',
+        'var(--color-accent)'
+      );
     });
 
     it('should not select the picked name when it is excluded mid-spin', () => {
@@ -383,7 +403,7 @@ describe('RadialWheel', () => {
         wheelRef.current?.spin();
       });
       rerender(<RadialWheel ref={wheelRef} names={[BOB]} onSelect={vi.fn()} />);
-      expect(screen.getByText('Alice')).toBeInTheDocument();
+      expect(screen.getByText('Alice', { selector: 'text' })).toBeInTheDocument();
 
       completeAnimation();
       expect(screen.queryByText('Alice')).not.toBeInTheDocument();

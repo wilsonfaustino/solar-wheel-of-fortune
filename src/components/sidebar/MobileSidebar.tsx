@@ -29,23 +29,23 @@ function MobileSidebarComponent({ isOpen, onClose, children }: Readonly<MobileSi
         {/* Drawer */}
         <Dialog.Content asChild>
           <m.div
-            className="fixed top-0 left-0 h-screen z-40 border-r flex flex-col overflow-hidden bg-black/90 border-r-(--color-border-light) focus:outline-none"
-            initial={{ x: '-100%' }}
-            animate={{ x: isOpen ? 0 : '-100%' }}
-            exit={{ x: '-100%' }}
+            className="fixed inset-x-0 bottom-0 mx-auto h-[92dvh] max-w-xl z-40 rounded-t-2xl border flex flex-col overflow-hidden bg-background border-white/15 pb-[env(safe-area-inset-bottom)] focus:outline-none"
+            initial={{ y: '100%' }}
+            animate={{ y: isOpen ? 0 : '100%' }}
+            exit={{ y: '100%' }}
             transition={
               shouldReduceMotion ? { duration: 0 } : { type: 'spring', damping: 20, stiffness: 300 }
             }
           >
             {/* Drawer Header */}
-            <div className="px-4 py-4 border-b flex items-center justify-between border-b-(--color-border-light)">
+            <div className="pl-5 pr-2 py-1 border-b flex items-center justify-between border-b-(--color-border-light)">
               <Dialog.Title className="font-mono text-sm tracking-widest font-light text-(--color-accent)">
-                MENU
+                Manage wheel
               </Dialog.Title>
               <Dialog.Close asChild>
                 <button
                   type="button"
-                  className="p-1.5 rounded transition-colors text-accent bg-transparent hover:bg-white/10"
+                  className="grid size-[44px] place-items-center rounded transition-colors text-accent bg-transparent hover:bg-white/10"
                   aria-label="Close sidebar"
                 >
                   <X className="size-5" />
@@ -58,7 +58,7 @@ function MobileSidebarComponent({ isOpen, onClose, children }: Readonly<MobileSi
             </Dialog.Description>
 
             {/* Drawer Content */}
-            <div className="flex-1 overflow-y-auto scrollbar-themed">{children}</div>
+            <div className="flex-1 min-h-0 overflow-y-auto scrollbar-themed">{children}</div>
           </m.div>
         </Dialog.Content>
       </Dialog.Portal>

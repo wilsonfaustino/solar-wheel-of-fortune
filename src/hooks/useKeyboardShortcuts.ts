@@ -8,20 +8,21 @@ interface KeyboardShortcutsOptions {
 export function useKeyboardShortcuts({ onSpinTrigger, onEscapePress }: KeyboardShortcutsOptions) {
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement;
-
-      // Check if user is typing in an input field (input, textarea, contentEditable)
-      const isInputField =
-        target instanceof HTMLInputElement ||
-        target instanceof HTMLTextAreaElement ||
-        target.isContentEditable;
-
-      // Space on a dialog button must press that button, not spin the wheel
-      const isInsideDialog =
-        target instanceof Element && target.closest('[role="dialog"], [role="alertdialog"]');
-
-      // Space: Spin the wheel (but NOT when typing in input fields or inside a dialog)
-      if (event.code === 'Space' && !isInputField && !isInsideDialog) {
+      if (event.defaultPrevented || event.repeat) return;
+      // Only claim the page shortcut. Focused controls handle Space themselves.
+      const pageFocus =
+        event.target === document ||
+        event.target === document.body ||
+        event.target === document.documentElement ||
+        event.target === window;
+      if (
+        event.code === 'Space' &&
+        pageFocus &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.altKey &&
+        !event.shiftKey
+      ) {
         event.preventDefault();
         onSpinTrigger?.();
       }

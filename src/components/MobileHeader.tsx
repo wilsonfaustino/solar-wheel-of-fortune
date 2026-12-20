@@ -1,24 +1,41 @@
-import { Menu } from 'lucide-react';
-import { memo } from 'react';
+import { ChevronDown, Menu } from 'lucide-react';
+import { isSampleList, useNameStore } from '../stores/useNameStore';
 
-interface MobileHeaderProps {
-  onToggleSidebar: () => void;
-}
-
-function MobileHeaderComponent({ onToggleSidebar }: Readonly<MobileHeaderProps>) {
+export function MobileHeader({ onToggleSidebar }: Readonly<{ onToggleSidebar: () => void }>) {
+  const lists = useNameStore((state) => state.lists);
+  const activeListId = useNameStore((state) => state.activeListId);
+  const setActiveList = useNameStore((state) => state.setActiveList);
   return (
-    <div className="flex items-center justify-between px-4 h-15 border-b border-border-light bg-background">
-      <h1 className="font-mono text-sm tracking-widest font-light text-accent">SOLAR WHEEL</h1>
+    <>
       <button
         type="button"
-        onClick={onToggleSidebar}
-        className="p-2 rounded transition-colors text-accent hover:bg-white/10"
+        className="grid size-[44px] shrink-0 place-items-center rounded text-accent hover:bg-white/10"
         aria-label="Toggle sidebar menu"
+        aria-haspopup="dialog"
+        onClick={onToggleSidebar}
       >
-        <Menu className="w-6 h-6" />
+        <Menu size={21} />
       </button>
-    </div>
+      <h1 className="sr-only">SOLAR WHEEL</h1>
+      <label className="relative min-w-0 flex-1">
+        <select
+          aria-label="Active list"
+          value={activeListId ?? ''}
+          onChange={(e) => setActiveList(e.target.value)}
+          className="h-[44px] w-full truncate appearance-none bg-background pl-2 pr-7 text-base font-mono text-text"
+        >
+          {lists.map((list) => (
+            <option key={list.id} value={list.id}>
+              {list.title}
+              {isSampleList(list) ? ' (sample)' : ''}
+            </option>
+          ))}
+        </select>
+        <ChevronDown
+          size={16}
+          className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-text/65"
+        />
+      </label>
+    </>
   );
 }
-
-export const MobileHeader = memo(MobileHeaderComponent);

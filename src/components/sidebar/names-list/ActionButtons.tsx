@@ -19,8 +19,8 @@ function ActionButtonsComponent({
       variant="tech-ghost"
       size="tech-default"
       className={cn(
-        'flex-1 text-xs',
-        hasTargetContent && 'border border-white/20 bg-white/5',
+        'flex-1 min-w-0 gap-1 px-1 text-xs tracking-normal text-text/80',
+        hasTargetContent && 'border border-white/15 bg-white/[0.04] hover:border-accent/50',
         className
       )}
       {...props}

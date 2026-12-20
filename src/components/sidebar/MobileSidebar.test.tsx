@@ -21,7 +21,7 @@ describe('MobileSidebar', () => {
     );
 
     expect(screen.getByRole('dialog')).toBeInTheDocument();
-    expect(screen.getByText('MENU')).toBeInTheDocument();
+    expect(screen.getByText('Manage wheel')).toBeInTheDocument();
     expect(screen.getByText('Drawer Content')).toBeInTheDocument();
   });
 
@@ -95,7 +95,7 @@ describe('MobileSidebar', () => {
     );
 
     const dialog = screen.getByRole('dialog');
-    expect(dialog).toHaveClass('fixed', 'top-0', 'left-0', 'h-screen', 'z-40', 'bg-black/90');
+    expect(dialog).toHaveClass('fixed', 'bottom-0', 'h-[92dvh]', 'z-40', 'bg-background');
   });
 
   it('should display menu title', () => {
@@ -105,7 +105,7 @@ describe('MobileSidebar', () => {
       </MobileSidebar>
     );
 
-    const title = screen.getByText('MENU');
+    const title = screen.getByText('Manage wheel');
     expect(title).toBeInTheDocument();
     expect(title).toHaveClass('font-mono', 'text-sm', 'tracking-widest');
   });

@@ -19,9 +19,10 @@ function TabSelectionButtonComponent({
       onClick={onSelectTab}
       variant="tech-ghost"
       size="tech-default"
+      aria-pressed={isActiveTab}
       className={cn(
-        'flex-1 min-w-0 px-1 text-xs',
-        isActiveTab ? 'text-accent border-b-2 border-accent' : 'text-text/50 border-b-0'
+        'flex-1 min-w-0 px-1 text-xs tracking-normal border-b-2',
+        isActiveTab ? 'text-accent border-accent' : 'text-text/60 border-transparent'
       )}
       {...props}
     >

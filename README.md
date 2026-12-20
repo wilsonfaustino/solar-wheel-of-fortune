@@ -9,9 +9,9 @@ A visually distinctive name selection tool with an engaging radial interface. Pe
 
 - Radial wheel display with smooth spin animations
 - Random name selection with visual feedback
-- **Name management sidebar** - Add, edit, delete, and exclude names
+- **Name management sidebar** - Search names and use each row’s menu to edit, delete, exclude or record a volunteer
 - **Multi-list support** - Create multiple name lists and switch between them
-- **Bulk import** - Add multiple names at once via paste
+- **Paste names** - Add one name per line
 - **Persistent state** - Names and lists saved to localStorage
 - **Unavailable today** - Mark a name as unavailable for the day; the spin skips it
 - **Volunteer pick** - Record a volunteer as a selection without a spin, tagged in history
@@ -23,10 +23,10 @@ A visually distinctive name selection tool with an engaging radial interface. Pe
 - **Settings** - Auto-exclude names after selection, clear selection after exclusion, spin sound
 - **Dynamic theming** - 3 built-in themes (Cyan Pulse, Matrix Green, Sunset Orange) with a theme-aware favicon
 - **Tab navigation** - Switch between Names, History, Cycles, and Settings tabs
-- **Fully responsive design** - Mobile drawer, tablet, and desktop layouts
-- **Touch-friendly UI** - 44px touch targets (WCAG AAA compliance)
+- **Presentation mode** - Select Present to hide management controls and expand the wheel. Use Escape or Exit to return.
+- **Results** - The center shows the full winner until the next draw by default. Long names are abbreviated on the ring.
 - **Toast notifications** - Sonner-based toast system with auto-dismiss and stacking (max 3)
-- **Keyboard shortcuts** - Space to spin, Escape to close modals
+- **Keyboard shortcuts** - Space to spin when the page has focus, Escape to close dialogs
 - **Tests** - Unit and integration tests with Vitest + React Testing Library, E2E tests with Playwright
 
 ## Themes
@@ -43,11 +43,10 @@ Themes apply instantly and persist across sessions via localStorage.
 
 The app is fully responsive across all device sizes:
 
-- **Mobile (<640px)**: Drawer sidebar with hamburger menu, full-width wheel, 14px base font
-- **Tablet (640-1023px)**: Drawer sidebar, wheel up to 500px, 15px base font
-- **Desktop (≥1024px)**: Fixed sidebar, wheel up to 900px, 16px base font
+- **Phones and tablets (below 1024px)** use a list selector in the header and a bottom sheet for participant management.
+- **Desktop (1024px and above)** shows a 320px sidebar. The wheel fits the remaining height and width.
 
-All touch targets meet WCAG AAA standards (44px minimum height). The mobile drawer closes via backdrop click, close button, or Escape key.
+Use **List options** for round controls, file import and export, and live sharing when configured. Creating a live room shares all lists on this device. Anyone with the link can view and edit them.
 
 ## Tech Stack
 
@@ -153,7 +152,7 @@ All core features are implemented and tested. Post-MVP sessions added cycles, sp
 - **Data Features**: Selection history (last 100), CSV/JSON export with custom filenames, list share and import
 - **Planning**: Cycles with cooldown weeks, special events with holiday flag and countdown
 - **Theming**: 3 built-in themes (Cyan Pulse, Matrix Green, Sunset Orange)
-- **Accessibility**: Radix UI primitives, WCAG 2.1 AA compliance, 44px touch targets
+- **Accessibility**: Radix UI primitives, keyboard navigation and 44px participant controls
 - **Performance**: Lazy loading for the mobile sidebar and toaster
 - **Quality**: Unit and E2E tests in CI, SonarCloud quality gate, TypeScript strict mode, pre-commit hooks
 

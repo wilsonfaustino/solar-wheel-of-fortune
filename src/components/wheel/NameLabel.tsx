@@ -8,11 +8,19 @@ interface NameLabelProps {
   totalNames: number;
   isSelected: boolean;
   isUnavailable?: boolean;
+  rotation?: number;
 }
 
-function getLabelOpacity(isSelected: boolean, isUnavailable?: boolean): number {
-  if (isSelected) return 1;
-  return isUnavailable ? LABEL_CONFIG.unavailableOpacity : LABEL_CONFIG.defaultOpacity;
+// Keep the first name and surname initial together on a short spoke.
+function shorten(name: string) {
+  const letters = Array.from(name);
+  if (letters.length <= 9) return name;
+  const words = name.trim().split(/\s+/);
+  if (words.length > 1 && words[0].length <= 7) {
+    const initial = Array.from(words.at(-1) ?? '')[0];
+    return `${words[0]} ${initial}`;
+  }
+  return `${letters.slice(0, 8).join('').trimEnd()}…`;
 }
 
 function NameLabelComponent({
@@ -21,34 +29,34 @@ function NameLabelComponent({
   totalNames,
   isSelected,
   isUnavailable,
+  rotation = 0,
 }: Readonly<NameLabelProps>) {
-  const angleStep = (2 * Math.PI) / totalNames;
-  const angle = index * angleStep - Math.PI / 2;
-  const positionX = WHEEL_CONFIG.centerOffset + Math.cos(angle) * WHEEL_CONFIG.circleRadius;
-  const positionY = WHEEL_CONFIG.centerOffset + Math.sin(angle) * WHEEL_CONFIG.circleRadius;
-  const rotationAngle = index * (360 / totalNames) - 90;
-
+  const angle = index * (360 / totalNames) - 90;
+  const flipped = Math.cos(((angle + rotation) * Math.PI) / 180) < -0.001;
+  const { circleRadius, centerOffset, lineLength } = WHEEL_CONFIG;
+  const label = shorten(name);
+  const fontSize = Math.min(LABEL_CONFIG.defaultFontSize, 800 / totalNames);
+  const opacity = isUnavailable ? LABEL_CONFIG.unavailableOpacity : LABEL_CONFIG.defaultOpacity;
   return (
-    <g
-      transform={`translate(${positionX}, ${positionY}) rotate(${rotationAngle})`}
-      data-index={index}
-    >
-      <RadialLine isSelected={isSelected} />
+    <g transform={`translate(${centerOffset} ${centerOffset}) rotate(${angle})`} data-index={index}>
+      <g transform={`rotate(${180 / totalNames}) translate(${circleRadius + 6} 0)`}>
+        <RadialLine isSelected={isSelected} />
+      </g>
       <text
-        x="0"
-        y="-5"
+        transform={`translate(${circleRadius + lineLength / 2 + 4} 0) rotate(${flipped ? 180 : 0})`}
+        textAnchor="middle"
+        dominantBaseline="central"
         className="font-mono"
-        fontSize={isSelected ? LABEL_CONFIG.selectedFontSize : LABEL_CONFIG.defaultFontSize}
-        fontWeight={isSelected ? '600' : '300'}
+        fontSize={fontSize}
+        fontWeight={isSelected ? '600' : '400'}
         fill={isSelected ? 'var(--color-accent)' : 'var(--color-text)'}
-        opacity={getLabelOpacity(isSelected, isUnavailable)}
+        opacity={isSelected ? 1 : opacity}
         data-unavailable={isUnavailable || undefined}
-        letterSpacing="2"
-        style={{
-          transition: 'opacity 0.3s ease, fill 0.3s ease, font-size 0.3s ease',
-        }}
+        letterSpacing={label.length > 7 ? 0 : 1.3}
+        aria-label={name}
       >
-        {name}
+        {label}
+        {label !== name && <title>{name}</title>}
       </text>
     </g>
   );
