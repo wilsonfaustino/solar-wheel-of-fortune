@@ -161,13 +161,12 @@ function CycleWidgetComponent() {
     <div
       data-testid="cycle-widget"
       className={cn(
-        // The wheel's square SVG overflows its box on short screens; stack above it so it never blocks the widget.
-        'relative z-10 w-full max-w-3xl flex flex-col gap-3 border px-5 py-4 font-mono',
+        'relative z-10 w-full shrink-0 max-w-3xl flex flex-col gap-3 border px-5 py-4 font-mono',
         isCooldown ? 'border-white/20 bg-white/3' : 'border-border-light bg-black/90'
       )}
     >
       <div className="flex items-baseline justify-between gap-4">
-        <div className="flex items-baseline gap-3">
+        <div className="flex flex-wrap items-baseline gap-3 [overflow-wrap:anywhere]">
           <span
             className={cn(
               'text-sm font-medium tracking-[0.22em]',
@@ -176,7 +175,7 @@ function CycleWidgetComponent() {
           >
             {status.cycle.name.toUpperCase()}
           </span>
-          <span className="text-xs tracking-widest text-text/40">
+          <span className="text-xs tracking-widest text-text/65">
             {status.cycle.start} → {status.cycle.end}
           </span>
         </div>
@@ -197,7 +196,7 @@ function CycleWidgetComponent() {
               <span className="text-4xl font-bold leading-none text-text">
                 {isCooldown ? `DAY ${status.dayOfPhase}` : `WEEK ${status.weekOfCycle}`}
               </span>
-              <span className="text-lg font-light text-text/35">
+              <span className="text-lg font-light text-text/60">
                 / {isCooldown ? status.totalPhaseDays : status.totalCycleWeeks}
               </span>
             </div>
@@ -214,7 +213,7 @@ function CycleWidgetComponent() {
           <div className="flex flex-wrap gap-x-6 gap-y-3 border-t border-white/8 pt-3">
             {isCooldown ? (
               <div className="flex flex-col gap-1">
-                <span className="text-[10px] tracking-[0.2em] text-text/35">COOLDOWN LEFT</span>
+                <span className="text-[10px] tracking-[0.2em] text-text/60">COOLDOWN LEFT</span>
                 <span className="text-lg font-medium text-text">
                   {formatDays(status.daysToCycleEnd)}
                 </span>
@@ -222,13 +221,13 @@ function CycleWidgetComponent() {
             ) : (
               <>
                 <div className="flex flex-col gap-1">
-                  <span className="text-[10px] tracking-[0.2em] text-text/35">TO COOLDOWN</span>
+                  <span className="text-[10px] tracking-[0.2em] text-text/60">TO COOLDOWN</span>
                   <span className="text-lg font-medium text-text">
                     {formatDays(status.daysToCooldownStart)}
                   </span>
                 </div>
                 <div className="flex flex-col gap-1">
-                  <span className="text-[10px] tracking-[0.2em] text-text/35">TO CYCLE END</span>
+                  <span className="text-[10px] tracking-[0.2em] text-text/60">TO CYCLE END</span>
                   <span className="text-lg font-medium text-text/60">
                     {formatDays(status.daysToCycleEnd)}
                   </span>
@@ -237,7 +236,7 @@ function CycleWidgetComponent() {
             )}
 
             <div className="flex flex-col gap-1">
-              <span className="text-[10px] tracking-[0.2em] text-text/35">WEEKDAYS</span>
+              <span className="text-[10px] tracking-[0.2em] text-text/60">WEEKDAYS</span>
               <span data-testid="cycle-weekday-count" className="text-lg font-medium text-text/60">
                 {weekdayOfCycle} / {totalCycleWeekdays}
               </span>
@@ -245,7 +244,7 @@ function CycleWidgetComponent() {
 
             {isCooldown && status.nextCycle && (
               <div className="flex flex-col gap-1">
-                <span className="text-[10px] tracking-[0.2em] text-text/35">
+                <span className="text-[10px] tracking-[0.2em] text-text/60">
                   NEXT — {status.nextCycle.cycle.name.toUpperCase()} ·{' '}
                   {status.nextCycle.cycle.start}
                 </span>
@@ -315,7 +314,7 @@ function CycleWidgetComponent() {
               data-testid="cycle-week-label"
               className={cn(
                 'text-center',
-                slot.week === status.weekOfCycle ? 'text-accent' : 'text-text/30'
+                slot.week === status.weekOfCycle ? 'text-accent' : 'text-text/60'
               )}
               style={{ flexGrow: slot.weekdays * slot.scale }}
             >
@@ -323,7 +322,7 @@ function CycleWidgetComponent() {
             </span>
           ))}
         </div>
-        <div className="flex justify-between text-[10px] tracking-[0.18em] text-text/30">
+        <div className="flex justify-between text-[10px] tracking-[0.18em] text-text/60">
           <span>START</span>
           {cooldownWeekdays > 0 && <span>COOLDOWN START</span>}
           <span>CYCLE END</span>

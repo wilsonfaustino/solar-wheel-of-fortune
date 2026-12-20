@@ -3,16 +3,16 @@ import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import App from './App';
 import { useSettingsStore } from './stores/useSettingsStore';
 
-describe('App - Instruction Text Glitch Effect', () => {
+describe('App - Title Glitch Effect', () => {
   beforeEach(() => {
     useSettingsStore.setState({ currentTheme: 'cyan' });
   });
 
-  test('renders instruction text normally with cyan theme', () => {
+  test('renders title normally with cyan theme', () => {
     render(<App />);
 
     // With cyan theme (default), should have 1 plain text element
-    const instructionElements = screen.queryAllByText('CLICK CENTER TO RANDOMIZE');
+    const instructionElements = screen.queryAllByText('SOLAR WHEEL');
     expect(instructionElements).toHaveLength(1);
     // No aria-hidden elements for non-matrix theme
     const hiddenElements = instructionElements.filter(
@@ -21,7 +21,7 @@ describe('App - Instruction Text Glitch Effect', () => {
     expect(hiddenElements).toHaveLength(0);
   });
 
-  test('renders instruction text normally with sunset theme', () => {
+  test('renders title normally with sunset theme', () => {
     useSettingsStore.setState({
       currentTheme: 'sunset',
     });
@@ -29,19 +29,20 @@ describe('App - Instruction Text Glitch Effect', () => {
     render(<App />);
 
     // With sunset theme, should have 1 plain text element
-    const instructionElements = screen.queryAllByText('CLICK CENTER TO RANDOMIZE');
+    const instructionElements = screen.queryAllByText('SOLAR WHEEL');
     expect(instructionElements).toHaveLength(1);
   });
 
-  test('applies glitch effect with matrix theme', () => {
+  test('applies glitch effect with matrix theme in presentation mode', () => {
     useSettingsStore.setState({
       currentTheme: 'matrix',
     });
 
     render(<App />);
 
+    act(() => screen.getByLabelText('Enter presentation mode').click());
     // With GlitchText, there should be 3 spans: main + 2 glitch layers
-    const instructionElements = screen.queryAllByText('CLICK CENTER TO RANDOMIZE');
+    const instructionElements = screen.queryAllByText('SOLAR WHEEL');
     expect(instructionElements).toHaveLength(3);
 
     // Check for aria-hidden glitch layers (2 out of 3 should be aria-hidden)
