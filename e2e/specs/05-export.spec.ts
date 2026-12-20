@@ -1,7 +1,7 @@
 import { expect, test } from '../fixtures/localStorage.fixture';
 
 test.describe('Export Functionality', () => {
-  // A real spin keeps one export on a fresh record, whose timestamp is a Date until reload
+  // A real spin keeps one export on a fresh record, made in this session rather than seeded
   test('should export history as CSV', async ({ page, wheelPage, historyPage }) => {
     await wheelPage.spin();
     await historyPage.openTab('history');

@@ -1,5 +1,5 @@
 import type { NameList, SelectionRecord } from '../types/name';
-import { parseTimestamp } from '../utils/timestamp';
+import { byTimestamp, parseTimestamp } from '../utils/timestamp';
 import { supabase } from './supabase';
 
 export interface RoomData {
@@ -50,7 +50,9 @@ function parseRoomData(stored: StoredRoomData): RoomData {
       history: (roomHistory
         ? roomHistory.filter((record) => record.listId === list.id)
         : (list.history ?? [])
-      ).map(parseRecord),
+      )
+        .map(parseRecord)
+        .sort(byTimestamp),
     })),
   };
 }

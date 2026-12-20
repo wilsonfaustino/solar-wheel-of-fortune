@@ -143,6 +143,26 @@ describe('rooms', () => {
     expect(list.history[0].timestamp).toBe('2026-01-02T12:00:00.000Z');
   });
 
+  it('sorts each list history oldest first so picks from all devices read in time order', async () => {
+    respondWith({
+      lists: [
+        storedList('list-a', {
+          history: [
+            storedRecord('device-b', 'list-a', '2026-01-02T10:00:00.000Z'),
+            storedRecord('device-a', 'list-a', '2026-01-02T09:00:00.000Z'),
+          ],
+        }),
+      ],
+    });
+
+    const room = await getRoom('room-1');
+
+    expect(room?.data.lists[0].history.map((record) => record.id)).toEqual([
+      'device-a',
+      'device-b',
+    ]);
+  });
+
   it.each([
     [
       'a history timestamp is not a date',
@@ -150,6 +170,10 @@ describe('rooms', () => {
     ],
     ['a list has no createdAt', { lists: [storedList('a', { createdAt: undefined })] }],
     ['lists is missing', {}],
+    [
+      'a timestamp has no time zone',
+      { lists: [storedList('a', { history: [storedRecord('r', 'a', '2026-01-01T10:00:00')] })] },
+    ],
   ])('rejects a payload where %s', async (_case, data) => {
     respondWith(data);
 

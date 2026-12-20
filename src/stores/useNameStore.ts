@@ -15,7 +15,7 @@ import type {
 import type { Theme } from '../types/theme';
 import { filterValidNames, isUnavailableToday } from '../utils/name';
 import type { ParsedSharedList } from '../utils/shareList';
-import { nowTimestamp, readTimestamp } from '../utils/timestamp';
+import { byTimestamp, nowTimestamp, readTimestamp } from '../utils/timestamp';
 
 function generateId(): string {
   return crypto.randomUUID();
@@ -56,10 +56,6 @@ function keepLatestRecords(history: SelectionRecord[]): SelectionRecord[] {
   return history.slice(-HISTORY_LIMIT);
 }
 
-function byTimestamp(a: SelectionRecord, b: SelectionRecord) {
-  return a.timestamp.localeCompare(b.timestamp);
-}
-
 const STORE_VERSION = 2;
 
 type PersistedState = Pick<NameState, 'lists' | 'activeListId' | 'currentTheme'>;
@@ -92,12 +88,12 @@ function migrateToISOTimestamps(persisted: Record<string, unknown>): Record<stri
       ...list,
       createdAt: readTimestamp(list.createdAt) ?? migratedAt,
       updatedAt: readTimestamp(list.updatedAt) ?? migratedAt,
-      names: list.names.map((name) => ({
+      names: (list.names ?? []).map((name) => ({
         ...name,
         createdAt: readTimestamp(name.createdAt) ?? migratedAt,
         lastSelectedAt: readTimestamp(name.lastSelectedAt),
       })),
-      history: list.history
+      history: (list.history ?? [])
         .flatMap((record) => {
           const timestamp = readTimestamp(record.timestamp);
           return timestamp ? [{ ...record, timestamp }] : [];

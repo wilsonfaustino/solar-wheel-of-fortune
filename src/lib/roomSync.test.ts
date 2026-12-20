@@ -325,7 +325,7 @@ describe('roomSync', () => {
     const roomList = buildRoomList('room-list', ['Ana', 'Bo']);
     mocks.getRoom.mockResolvedValueOnce(serverRoom(1, { lists: [roomList] }));
     window.history.replaceState(null, '', `/#${ROOM_ID}`);
-    const { useNameStore, initRoomSync } = await loadModules();
+    const { initRoomSync } = await loadModules();
     disposeRoomSync = initRoomSync();
     await vi.advanceTimersByTimeAsync(0);
 
@@ -337,11 +337,6 @@ describe('roomSync', () => {
     channelHandlers.onSaved(2);
     await vi.advanceTimersByTimeAsync(0);
 
-    const syncedList = useNameStore.getState().lists.find((list) => list.id === 'room-list');
-    expect(syncedList?.history.map((entry) => entry.timestamp)).toEqual([
-      '2026-01-03T10:00:00.000Z',
-      '2026-01-03T09:00:00.000Z',
-    ]);
     expect(mocks.showSelectionToast).toHaveBeenCalledTimes(1);
     expect(mocks.showSelectionToast).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'room-list-Ana' })

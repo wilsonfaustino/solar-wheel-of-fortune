@@ -787,6 +787,12 @@ describe('useNameStore', () => {
       ]);
     });
 
+    it('should load a saved list that has no names or history', async () => {
+      const state = await rehydrateFrom({ names: undefined, history: undefined });
+
+      expect(state.lists[0]).toMatchObject({ id: 'list-a', names: [], history: [] });
+    });
+
     it('should replace dates that are not dates and drop records without a time', async () => {
       vi.useFakeTimers({ toFake: ['Date'] });
       vi.setSystemTime(new Date('2026-06-01T00:00:00Z'));
