@@ -17,7 +17,7 @@ function shorten(name: string) {
   if (letters.length <= 9) return name;
   const words = name.trim().split(/\s+/);
   if (words.length > 1 && words[0].length <= 7) {
-    const initial = Array.from(words[words.length - 1])[0];
+    const initial = Array.from(words.at(-1) ?? '')[0];
     return `${words[0]} ${initial}`;
   }
   return `${letters.slice(0, 8).join('').trimEnd()}…`;

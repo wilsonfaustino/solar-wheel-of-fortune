@@ -505,6 +505,6 @@ export const selectActiveNames = (state: ActiveListSlice): Name[] =>
 
 // The store seeds the first list with DEFAULT_NAMES; it stays a sample until the names change
 export function isSampleList(list: NameList | undefined): boolean {
-  if (!list || list.names.length !== DEFAULT_NAMES.length) return false;
+  if (list?.names.length !== DEFAULT_NAMES.length) return false;
   return list.names.every((name, index) => name.value === DEFAULT_NAMES[index]);
 }
