@@ -13,7 +13,6 @@ const seededNames: Name[] = ['ALICE', 'BOB'].map((value, index) => ({
   lastSelectedAt: null,
   selectionCount: 0,
   isExcluded: false,
-  categoryId: null,
 }));
 
 describe('HistoryPanel', () => {
@@ -84,8 +83,6 @@ describe('HistoryPanel', () => {
       nameValue,
       listId: 'list-1',
       timestamp,
-      sessionId: '',
-      spinDuration: 0,
     });
     const savedList = {
       ...useNameStore.getState().lists[0],

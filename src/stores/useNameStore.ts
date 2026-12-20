@@ -30,7 +30,6 @@ function createName(value: string): Name {
     lastSelectedAt: null,
     selectionCount: 0,
     isExcluded: false,
-    categoryId: null,
   };
 }
 
@@ -56,7 +55,7 @@ function keepLatestRecords(history: SelectionRecord[]): SelectionRecord[] {
   return history.slice(-HISTORY_LIMIT);
 }
 
-const STORE_VERSION = 2;
+const STORE_VERSION = 3;
 
 type PersistedState = Pick<NameState, 'lists' | 'activeListId'>;
 
@@ -99,6 +98,25 @@ function migrateToISOTimestamps(persisted: Record<string, unknown>): Record<stri
           return timestamp ? [{ ...record, timestamp }] : [];
         })
         .sort(byTimestamp),
+    })),
+  };
+}
+
+type SavedName = Name & { categoryId?: unknown };
+type SavedRecord = SelectionRecord & { sessionId?: unknown; spinDuration?: unknown };
+
+/** Version 2 saved categoryId on names and sessionId and spinDuration on records; none held a value. */
+function migrateDropEmptyFields(persisted: Record<string, unknown>): Record<string, unknown> {
+  const { lists } = persisted as { lists?: NameList[] };
+  if (!lists) return persisted;
+  return {
+    ...persisted,
+    lists: lists.map((list) => ({
+      ...list,
+      names: (list.names as SavedName[]).map(({ categoryId: _categoryId, ...name }) => name),
+      history: (list.history as SavedRecord[]).map(
+        ({ sessionId: _sessionId, spinDuration: _spinDuration, ...record }) => record
+      ),
     })),
   };
 }
@@ -221,8 +239,6 @@ function mergeHistory(
       nameValue: record.nameValue,
       listId: target.id,
       timestamp: record.timestamp,
-      sessionId: record.sessionId ?? '',
-      spinDuration: record.spinDuration ?? 0,
       selectionMethod: record.selectionMethod,
     });
   }
@@ -434,8 +450,6 @@ function createNameStore(set: (recipe: (draft: NameState) => void) => void): Nam
           nameValue: name.value,
           listId: activeList.id,
           timestamp,
-          sessionId: '',
-          spinDuration: 0,
           selectionMethod,
         };
         activeList.history.push(record);
@@ -470,6 +484,7 @@ export const useNameStore = create<NameStore>()(
       let state = persisted as Record<string, unknown>;
       if (version < 1) state = migrateToPerListHistory(state);
       if (version < 2) state = migrateToISOTimestamps(state);
+      if (version < 3) state = migrateDropEmptyFields(state);
       return state as PersistedState;
     },
   })

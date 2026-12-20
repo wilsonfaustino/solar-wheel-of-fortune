@@ -14,7 +14,6 @@ const makeNames = (count: number) =>
     lastSelectedAt: null,
     selectionCount: 0,
     isExcluded: false,
-    categoryId: null,
   }));
 
 const mockLists: NameList[] = [

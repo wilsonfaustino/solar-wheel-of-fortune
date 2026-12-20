@@ -1,4 +1,4 @@
-import type { NameList, SelectionRecord } from '../types/name';
+import type { Name, NameList, SelectionRecord } from '../types/name';
 import { byTimestamp, parseTimestamp } from '../utils/timestamp';
 import { supabase } from './supabase';
 
@@ -28,8 +28,31 @@ interface StoredRoomData {
   history?: SelectionRecord[];
 }
 
+/** Builds from the known fields only, so fields an older device still sends do not reach the store. */
+function parseName(name: Name): Name {
+  return {
+    id: name.id,
+    value: name.value,
+    weight: name.weight,
+    createdAt: parseTimestamp(name.createdAt),
+    lastSelectedAt: name.lastSelectedAt === null ? null : parseTimestamp(name.lastSelectedAt),
+    selectionCount: name.selectionCount,
+    isExcluded: name.isExcluded,
+    unavailableFrom: name.unavailableFrom,
+    unavailableUntil: name.unavailableUntil,
+    unavailableIcon: name.unavailableIcon,
+  };
+}
+
 function parseRecord(record: SelectionRecord): SelectionRecord {
-  return { ...record, timestamp: parseTimestamp(record.timestamp) };
+  return {
+    id: record.id,
+    nameId: record.nameId,
+    nameValue: record.nameValue,
+    listId: record.listId,
+    timestamp: parseTimestamp(record.timestamp),
+    selectionMethod: record.selectionMethod,
+  };
 }
 
 /** jsonb gives dates back as text: check and normalize them here so the rest of the app can trust the types. */
@@ -42,11 +65,7 @@ function parseRoomData(stored: StoredRoomData): RoomData {
       ...list,
       createdAt: parseTimestamp(list.createdAt),
       updatedAt: parseTimestamp(list.updatedAt),
-      names: list.names.map((name) => ({
-        ...name,
-        createdAt: parseTimestamp(name.createdAt),
-        lastSelectedAt: name.lastSelectedAt === null ? null : parseTimestamp(name.lastSelectedAt),
-      })),
+      names: list.names.map(parseName),
       history: (roomHistory
         ? roomHistory.filter((record) => record.listId === list.id)
         : (list.history ?? [])

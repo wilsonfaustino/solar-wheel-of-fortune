@@ -10,8 +10,6 @@ const mockRecord: SelectionRecord = {
   nameValue: 'ALICE',
   listId: 'list-1',
   timestamp: '2024-12-10T12:00:00.000Z',
-  sessionId: '',
-  spinDuration: 0,
 };
 
 describe('HistoryItem', () => {

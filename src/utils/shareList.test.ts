@@ -13,7 +13,6 @@ const list: NameList = {
       lastSelectedAt: '2026-02-01T00:00:00.000Z',
       selectionCount: 3,
       isExcluded: true,
-      categoryId: null,
     },
   ],
   cycles: [{ id: 'c1', name: 'Q1', start: '2026-01-01', end: '2026-03-31', cooldownWeeks: 2 }],
@@ -25,8 +24,6 @@ const list: NameList = {
       nameValue: 'ALICE',
       listId: 'list-1',
       timestamp: '2026-02-01T00:00:00.000Z',
-      sessionId: 's1',
-      spinDuration: 4000,
       selectionMethod: 'wheel',
     },
   ],
@@ -107,8 +104,6 @@ describe('shareList', () => {
       {
         "nameValue": "ALICE",
         "timestamp": "2026-02-01T00:00:00.000Z",
-        "sessionId": "s1",
-        "spinDuration": 4000,
         "selectionMethod": "wheel"
       }
     ]
@@ -145,6 +140,35 @@ describe('shareList', () => {
 
     expect(parsed.names[0]).toMatchObject({ value: 'ALICE', selectionCount: 0, isExcluded: false });
     expect(parsed.history).toEqual([]);
+  });
+
+  it('imports an older v2 file that still holds categoryId, sessionId and spinDuration', () => {
+    const file = JSON.stringify({
+      metadata: { format: 'name-list-v2', includesState: true },
+      list: {
+        title: 'Older',
+        names: [{ value: 'ALICE', weight: 1, selectionCount: 1, categoryId: null }],
+        cycles: [],
+        events: [],
+        history: [
+          {
+            nameValue: 'ALICE',
+            timestamp: '2026-02-01T00:00:00.000Z',
+            sessionId: '',
+            spinDuration: 0,
+            selectionMethod: 'wheel',
+          },
+        ],
+      },
+    });
+
+    const parsed = parseSharedList(file);
+
+    expect(parsed.names).toHaveLength(1);
+    expect(parsed.names[0]).not.toHaveProperty('categoryId');
+    expect(parsed.history).toEqual([
+      { nameValue: 'ALICE', timestamp: '2026-02-01T00:00:00.000Z', selectionMethod: 'wheel' },
+    ]);
   });
 
   it('rejects files that are not shared lists', () => {

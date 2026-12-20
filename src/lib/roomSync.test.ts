@@ -44,7 +44,6 @@ function buildRoomList(id: string, names: string[]): NameList {
       lastSelectedAt: null,
       selectionCount: 0,
       isExcluded: false,
-      categoryId: null,
     })),
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
@@ -63,8 +62,6 @@ function buildRecord(
     nameValue: nameId,
     listId,
     timestamp: new Date(timestamp).toISOString(),
-    sessionId: '',
-    spinDuration: 0,
   };
 }
 

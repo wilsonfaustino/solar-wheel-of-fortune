@@ -18,7 +18,6 @@ export interface Name {
   unavailableFrom?: string;
   unavailableUntil?: string;
   unavailableIcon?: UnavailabilityIconId;
-  categoryId: string | null;
 }
 
 export interface NameList {
@@ -44,8 +43,6 @@ export interface SelectionRecord {
   nameValue: string;
   listId: string;
   timestamp: ISOTimestamp;
-  sessionId: string;
-  spinDuration: number;
   selectionMethod?: SelectionMethod;
 }
 

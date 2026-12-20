@@ -40,7 +40,6 @@ const MOCK_NAMES: Name[] = [
     lastSelectedAt: null,
     selectionCount: 0,
     isExcluded: false,
-    categoryId: null,
   },
   {
     id: '2',
@@ -50,7 +49,6 @@ const MOCK_NAMES: Name[] = [
     lastSelectedAt: null,
     selectionCount: 0,
     isExcluded: false,
-    categoryId: null,
   },
 ];
 
