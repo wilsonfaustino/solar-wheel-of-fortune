@@ -48,8 +48,6 @@ export function exportToJSON(records: SelectionRecord[], filename?: string): voi
       nameValue: record.nameValue,
       listId: record.listId,
       timestamp: record.timestamp,
-      sessionId: record.sessionId,
-      spinDuration: record.spinDuration,
     })),
   };
 

@@ -3,7 +3,7 @@ import { toLocalIsoDay } from './dates';
 
 /** Persist key of useNameStore; zustand shallow-merges this over the default lists. */
 export const NAME_STORE_KEY = 'radial-randomizer-v1-state';
-export const NAME_STORE_VERSION = 2;
+export const NAME_STORE_VERSION = 3;
 
 const SEEDED_LIST_ID = 'seeded-list';
 
@@ -22,7 +22,6 @@ export function buildSeededState(recordCount: number, unavailableToday: readonly
     lastSelectedAt: null,
     selectionCount: 0,
     isExcluded: false,
-    categoryId: null,
     ...(unavailableToday.includes(value) && { unavailableFrom: today, unavailableUntil: today }),
   }));
   const history = Array.from({ length: recordCount }, (_, index) => ({
@@ -31,8 +30,6 @@ export function buildSeededState(recordCount: number, unavailableToday: readonly
     nameValue: names[index % names.length].value,
     listId: SEEDED_LIST_ID,
     timestamp: new Date(Date.now() - (recordCount - index) * 60_000).toISOString(),
-    sessionId: 'seeded-session',
-    spinDuration: 0,
     selectionMethod: 'wheel',
   }));
   return {

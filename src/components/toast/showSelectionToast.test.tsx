@@ -20,7 +20,6 @@ describe('showSelectionToast', () => {
     lastSelectedAt: null,
     selectionCount: 2,
     isExcluded: false,
-    categoryId: null,
   };
 
   it('calls toast.custom with correct parameters', () => {

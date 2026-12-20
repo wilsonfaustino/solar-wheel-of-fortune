@@ -621,8 +621,6 @@ describe('useNameStore', () => {
         nameValue: 'NAME',
         listId,
         timestamp: new Date(Date.UTC(2026, 0, 1, 0, minute)).toISOString(),
-        sessionId: '',
-        spinDuration: 0,
       };
     }
 
@@ -685,7 +683,7 @@ describe('useNameStore', () => {
       useNameStore.getState().addName('Trigger Save');
 
       const saved = JSON.parse(localStorage.getItem(STORE_KEY) ?? '{}');
-      expect(saved.version).toBe(2);
+      expect(saved.version).toBe(3);
       expect(saved.state.history).toBeUndefined();
       expect(saved.state.lists[0].history).toHaveLength(1);
     });
@@ -712,7 +710,6 @@ describe('useNameStore', () => {
             lastSelectedAt: '2026-01-01T09:00:00.000Z',
             selectionCount: 1,
             isExcluded: false,
-            categoryId: null,
           },
         ],
         history: [],
@@ -768,14 +765,10 @@ describe('useNameStore', () => {
           {
             nameValue: 'ALICE',
             timestamp: '2026-01-01T10:00:00.000Z',
-            sessionId: '',
-            spinDuration: 0,
           },
           {
             nameValue: 'ALICE',
             timestamp: '2026-01-01T08:00:00.000Z',
-            sessionId: '',
-            spinDuration: 0,
           },
         ],
       });
@@ -811,6 +804,95 @@ describe('useNameStore', () => {
         lastSelectedAt: null,
       });
       expect(list.history.map((record) => record.id)).toEqual(['kept']);
+    });
+  });
+
+  describe('persisted state migration from version 2', () => {
+    const STORE_KEY = 'radial-randomizer-v1-state';
+    const SAVED_DAY = '2026-01-01T00:00:00.000Z';
+
+    async function rehydrateVersionTwoState() {
+      const savedList = {
+        id: 'list-a',
+        title: 'List A',
+        names: [
+          {
+            id: 'alice',
+            value: 'ALICE',
+            weight: 1,
+            createdAt: SAVED_DAY,
+            lastSelectedAt: '2026-01-01T09:00:00.000Z',
+            selectionCount: 1,
+            isExcluded: false,
+            categoryId: null,
+          },
+        ],
+        history: [
+          {
+            id: 'saved',
+            nameId: 'alice',
+            nameValue: 'ALICE',
+            listId: 'list-a',
+            timestamp: '2026-01-01T09:00:00.000Z',
+            sessionId: '',
+            spinDuration: 0,
+            selectionMethod: 'wheel',
+          },
+        ],
+        createdAt: SAVED_DAY,
+        updatedAt: SAVED_DAY,
+      };
+      const state = { lists: [savedList], activeListId: 'list-a' };
+      localStorage.setItem(STORE_KEY, JSON.stringify({ state, version: 2 }));
+      await useNameStore.persist.rehydrate();
+      return useNameStore.getState();
+    }
+
+    afterEach(() => {
+      localStorage.clear();
+    });
+
+    it('should drop categoryId, sessionId and spinDuration from memory', async () => {
+      const [list] = (await rehydrateVersionTwoState()).lists;
+
+      expect(list.names[0]).not.toHaveProperty('categoryId');
+      expect(list.names[0]).toMatchObject({ id: 'alice', selectionCount: 1 });
+      expect(list.history[0]).not.toHaveProperty('sessionId');
+      expect(list.history[0]).not.toHaveProperty('spinDuration');
+      expect(list.history[0]).toMatchObject({ id: 'saved', selectionMethod: 'wheel' });
+    });
+
+    it('should load a version 2 list that has no names or history', async () => {
+      localStorage.setItem(
+        STORE_KEY,
+        JSON.stringify({
+          state: {
+            lists: [{ id: 'list-a', title: 'List A', createdAt: SAVED_DAY, updatedAt: SAVED_DAY }],
+            activeListId: 'list-a',
+          },
+          version: 2,
+        })
+      );
+      await useNameStore.persist.rehydrate();
+
+      expect(useNameStore.getState().lists[0]).toMatchObject({
+        id: 'list-a',
+        names: [],
+        history: [],
+      });
+    });
+
+    it('should write version 3 without the removed fields', async () => {
+      await rehydrateVersionTwoState();
+      useNameStore.getState().selectName('alice', 'wheel');
+
+      const saved = JSON.parse(localStorage.getItem(STORE_KEY) ?? '{}');
+      expect(saved.version).toBe(3);
+      const written = localStorage.getItem(STORE_KEY) ?? '';
+      expect(written).not.toContain('categoryId');
+      expect(written).not.toContain('sessionId');
+      expect(written).not.toContain('spinDuration');
+      expect(saved.state.lists[0].history).toHaveLength(2);
     });
   });
 

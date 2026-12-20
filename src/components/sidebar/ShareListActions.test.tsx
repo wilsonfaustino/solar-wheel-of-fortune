@@ -28,9 +28,7 @@ const sharedFile = JSON.stringify({
     ],
     cycles: [],
     events: [],
-    history: [
-      { nameValue: 'ALICE', timestamp: '2026-02-01T00:00:00.000Z', sessionId: '', spinDuration: 0 },
-    ],
+    history: [{ nameValue: 'ALICE', timestamp: '2026-02-01T00:00:00.000Z' }],
   },
 });
 

@@ -196,14 +196,11 @@ describe('importList', () => {
         lastSelectedAt: '2026-02-01T00:00:00.000Z',
         selectionCount: 3,
         isExcluded: true,
-        categoryId: null,
       },
     ],
     cycles: [{ name: 'Q1', start: '2026-01-01', end: '2026-03-31', cooldownWeeks: 2 }],
     events: [{ name: 'Demo', start: '2026-02-10', end: '2026-02-11' }],
-    history: [
-      { nameValue: 'ALICE', timestamp: '2026-02-01T00:00:00.000Z', sessionId: '', spinDuration: 0 },
-    ],
+    history: [{ nameValue: 'ALICE', timestamp: '2026-02-01T00:00:00.000Z' }],
   };
 
   function activeList() {
@@ -227,7 +224,6 @@ describe('importList', () => {
               lastSelectedAt: null,
               selectionCount: 0,
               isExcluded: false,
-              categoryId: null,
             },
           ],
           cycles: [],
@@ -290,8 +286,6 @@ describe('importList', () => {
         {
           nameValue: 'GHOST',
           timestamp: '2026-02-01T00:00:00.000Z',
-          sessionId: '',
-          spinDuration: 0,
         },
       ],
     });
@@ -330,8 +324,6 @@ describe('importList', () => {
             nameValue: 'ALICE',
             listId: 'existing',
             timestamp: '2026-03-01T00:00:00.000Z',
-            sessionId: '',
-            spinDuration: 0,
           },
         ],
       })),

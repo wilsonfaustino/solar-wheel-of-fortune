@@ -7,10 +7,7 @@ const SHARE_FORMAT_V1 = 'name-list-v1';
 const SHARE_FORMAT_V2 = 'name-list-v2';
 
 /** History entries key on the name value: ids are rebuilt by the importing store. */
-export type SharedRecord = Pick<
-  SelectionRecord,
-  'nameValue' | 'timestamp' | 'sessionId' | 'spinDuration' | 'selectionMethod'
->;
+export type SharedRecord = Pick<SelectionRecord, 'nameValue' | 'timestamp' | 'selectionMethod'>;
 
 interface SharedName {
   value: string;
@@ -85,8 +82,6 @@ export function exportListToJSON(
         ? list.history.map((record) => ({
             nameValue: record.nameValue,
             timestamp: record.timestamp,
-            sessionId: record.sessionId,
-            spinDuration: record.spinDuration,
             selectionMethod: record.selectionMethod,
           }))
         : [],
@@ -113,7 +108,6 @@ function parseName(entry: SharedName | string): Omit<Name, 'id'> {
     lastSelectedAt: shared.lastSelectedAt ? parseTimestamp(shared.lastSelectedAt) : null,
     selectionCount: shared.selectionCount ?? 0,
     isExcluded: shared.isExcluded ?? false,
-    categoryId: null,
   };
 }
 
@@ -144,8 +138,9 @@ export function parseSharedList(fileContent: string): ParsedSharedList {
     events: (parsed.list.events ?? []).map(({ id: _id, ...event }) => event),
     history: Array.isArray(parsed.list.history)
       ? parsed.list.history.map((record) => ({
-          ...record,
+          nameValue: record.nameValue,
           timestamp: parseTimestamp(record.timestamp),
+          selectionMethod: record.selectionMethod,
         }))
       : [],
   };

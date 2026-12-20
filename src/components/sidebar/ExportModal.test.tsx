@@ -11,8 +11,6 @@ const mockRecords: SelectionRecord[] = [
     nameValue: 'ALICE',
     listId: 'list-1',
     timestamp: '2024-12-10T10:00:00.000Z',
-    sessionId: 'session-1',
-    spinDuration: 2000,
   },
   {
     id: '2',
@@ -20,8 +18,6 @@ const mockRecords: SelectionRecord[] = [
     nameValue: 'BOB',
     listId: 'list-1',
     timestamp: '2024-12-10T10:05:00.000Z',
-    sessionId: 'session-1',
-    spinDuration: 2500,
   },
 ];
 

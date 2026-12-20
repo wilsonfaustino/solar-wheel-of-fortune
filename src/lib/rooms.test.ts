@@ -69,7 +69,7 @@ describe('rooms', () => {
   const LIST_DATE = '2026-01-01T00:00:00.000Z';
 
   function storedRecord(id: string, listId: string, timestamp = '2026-01-01T10:00:00.000Z') {
-    return { id, listId, nameId: 'n', nameValue: 'N', timestamp, sessionId: '', spinDuration: 0 };
+    return { id, listId, nameId: 'n', nameValue: 'N', timestamp };
   }
 
   function storedList(id: string, extra: Record<string, unknown> = {}) {
@@ -109,6 +109,36 @@ describe('rooms', () => {
     const room = await getRoom('room-1');
 
     expect(room?.data.lists.map((list) => list.history)).toEqual([listHistory, []]);
+  });
+
+  it('drops categoryId, sessionId and spinDuration from a payload saved by an older device', async () => {
+    respondWith({
+      lists: [
+        storedList('list-a', {
+          names: [
+            {
+              id: 'n',
+              value: 'N',
+              weight: 1,
+              createdAt: LIST_DATE,
+              lastSelectedAt: null,
+              selectionCount: 0,
+              isExcluded: false,
+              categoryId: null,
+            },
+          ],
+          history: [{ ...storedRecord('r1', 'list-a'), sessionId: '', spinDuration: 0 }],
+        }),
+      ],
+    });
+
+    const room = await getRoom('room-1');
+
+    const [list] = room?.data.lists ?? [];
+    expect(list.names[0]).not.toHaveProperty('categoryId');
+    expect(list.history[0]).not.toHaveProperty('sessionId');
+    expect(list.history[0]).not.toHaveProperty('spinDuration');
+    expect(list.history[0]).toMatchObject({ id: 'r1', nameId: 'n', listId: 'list-a' });
   });
 
   it('normalizes every date field of a payload to ISO timestamps', async () => {

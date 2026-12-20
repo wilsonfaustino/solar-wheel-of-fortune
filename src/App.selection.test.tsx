@@ -15,7 +15,6 @@ describe('App - Wheel Selection', () => {
     weight: 1,
     createdAt: new Date().toISOString(),
     lastSelectedAt: null,
-    categoryId: null,
   });
 
   const waitForSelection = async () => {

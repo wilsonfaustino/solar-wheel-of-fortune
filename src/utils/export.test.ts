@@ -16,8 +16,6 @@ const mockRecords: SelectionRecord[] = [
     nameValue: 'ALICE',
     listId: 'list-1',
     timestamp: '2024-12-10T10:00:00.000Z',
-    sessionId: 'session-1',
-    spinDuration: 2000,
   },
   {
     id: '2',
@@ -25,8 +23,6 @@ const mockRecords: SelectionRecord[] = [
     nameValue: 'BOB',
     listId: 'list-1',
     timestamp: '2024-12-10T10:05:00.000Z',
-    sessionId: 'session-1',
-    spinDuration: 2500,
   },
   {
     id: '3',
@@ -34,8 +30,6 @@ const mockRecords: SelectionRecord[] = [
     nameValue: 'CHARLIE',
     listId: 'list-1',
     timestamp: '2024-12-10T10:10:00.000Z',
-    sessionId: 'session-1',
-    spinDuration: 2200,
   },
 ];
 
@@ -144,9 +138,7 @@ describe('Export Utilities', () => {
       "nameId": "name-1",
       "nameValue": "ALICE",
       "listId": "list-1",
-      "timestamp": "2024-12-10T10:00:00.000Z",
-      "sessionId": "session-1",
-      "spinDuration": 2000
+      "timestamp": "2024-12-10T10:00:00.000Z"
     }
   ]
 }`;
@@ -218,8 +210,20 @@ describe('Export Utilities', () => {
       expect(record.nameId).toBe('name-1');
       expect(record.nameValue).toBe('ALICE');
       expect(record.listId).toBe('list-1');
-      expect(record.sessionId).toBe('session-1');
-      expect(record.spinDuration).toBe(2000);
+    });
+
+    it('should write only the known record fields, even for records saved with removed ones', () => {
+      const savedRecord = { ...mockRecords[0], sessionId: '', spinDuration: 0 } as SelectionRecord;
+      exportToJSON([savedRecord], 'test.json');
+      const data = JSON.parse(createdBlobContent[0]);
+
+      expect(Object.keys(data.records[0])).toEqual([
+        'id',
+        'nameId',
+        'nameValue',
+        'listId',
+        'timestamp',
+      ]);
     });
 
     it('should be pretty-printed (formatted JSON)', () => {

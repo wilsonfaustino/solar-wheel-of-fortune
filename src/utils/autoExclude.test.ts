@@ -13,7 +13,6 @@ const makeName = (id: string, isExcluded = false): Name => ({
   weight: 1,
   createdAt: new Date().toISOString(),
   lastSelectedAt: null,
-  categoryId: null,
 });
 
 const seedNames = (names: Name[]) => {

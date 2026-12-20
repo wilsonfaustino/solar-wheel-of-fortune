@@ -15,7 +15,6 @@ export const sampleNames: Name[] = namesOnly.map((name, index) => ({
   lastSelectedAt: null,
   selectionCount: 0,
   isExcluded: false,
-  categoryId: null,
 }));
 
 /**
@@ -40,8 +39,6 @@ export const sampleSelectionHistory: SelectionRecord[] = [
     nameValue: 'Alice',
     timestamp: '2025-01-01T10:00:00.000Z',
     listId: 'default',
-    sessionId: 'test-session-1',
-    spinDuration: 3000,
   },
   {
     id: 'rec-2',
@@ -49,8 +46,6 @@ export const sampleSelectionHistory: SelectionRecord[] = [
     nameValue: 'Bob',
     timestamp: '2025-01-01T11:00:00.000Z',
     listId: 'default',
-    sessionId: 'test-session-1',
-    spinDuration: 3500,
   },
   {
     id: 'rec-3',
@@ -58,8 +53,6 @@ export const sampleSelectionHistory: SelectionRecord[] = [
     nameValue: 'Charlie',
     timestamp: '2025-01-01T12:00:00.000Z',
     listId: 'default',
-    sessionId: 'test-session-1',
-    spinDuration: 4000,
   },
 ];
 

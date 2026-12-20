@@ -21,7 +21,6 @@ const mockName: Name = {
   lastSelectedAt: null,
   selectionCount: 0,
   isExcluded: false,
-  categoryId: null,
 };
 
 const defaultProps = {
