@@ -8,7 +8,7 @@ describe('useSettingsStore', () => {
     state.autoExcludeEnabled = true;
     state.clearSelectionAfterExclude = false;
     state.soundEnabled = false;
-    state.memorialBannerEnabled = true;
+    state.memorialBannerEnabled = false;
   });
 
   describe('initial state', () => {
@@ -27,9 +27,8 @@ describe('useSettingsStore', () => {
       expect(state.soundEnabled).toBe(false);
     });
 
-    test('should have memorialBannerEnabled set to true by default', () => {
-      const state = useSettingsStore.getState();
-      expect(state.memorialBannerEnabled).toBe(true);
+    test('should have memorialBannerEnabled set to false by default', () => {
+      expect(useSettingsStore.getInitialState().memorialBannerEnabled).toBe(false);
     });
   });
 

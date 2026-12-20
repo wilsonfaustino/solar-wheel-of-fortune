@@ -329,7 +329,7 @@ describe('SettingsPanel', () => {
   });
 
   describe('memorial banner toggle interactions', () => {
-    it('should render the banner section with the toggle on by default', () => {
+    it('should show the checked toggle for an enabled banner', () => {
       render(<SettingsPanel />);
 
       expect(screen.getByText('BANNER')).toBeInTheDocument();
