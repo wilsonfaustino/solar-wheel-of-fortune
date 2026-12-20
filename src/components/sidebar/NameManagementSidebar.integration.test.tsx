@@ -122,7 +122,7 @@ describe('NameManagementSidebar Integration Tests', () => {
       const listNameInput = await screen.findByLabelText('List name');
       await user.clear(listNameInput);
       await user.type(listNameInput, 'Team B');
-      await user.click(screen.getByRole('button', { name: 'CREATE' }));
+      await user.click(screen.getByRole('button', { name: 'Create' }));
 
       // Verify new list created and active
       await waitFor(() => {
@@ -153,7 +153,7 @@ describe('NameManagementSidebar Integration Tests', () => {
       // Step 4: Switch back to default list
       await user.click(screen.getByRole('button', { name: /active list team b/i }));
       const menu = await screen.findByRole('menu');
-      await user.click(within(menu).getByRole('button', { name: /^default list \d+ names$/i }));
+      await user.click(within(menu).getByRole('menuitem', { name: /^default list \d+ names?$/i }));
 
       // Verify list switched and names isolated
       await waitFor(() => {
