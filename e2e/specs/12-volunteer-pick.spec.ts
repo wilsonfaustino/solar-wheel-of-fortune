@@ -1,32 +1,13 @@
 import { expect, test } from '../fixtures/localStorage.fixture';
 
 test.describe('Volunteer Pick', () => {
-  test('volunteer button is visible on active name and absent on excluded name', async ({
-    sidebarPage,
-  }) => {
-    // Add a name so we can control the state
-    await sidebarPage.addName('TestVolunteer');
-
-    // Hover over the new active name to reveal action buttons
-    const activeItem = sidebarPage.row('TESTVOLUNTEER');
-    await activeItem.hover();
-
-    // Volunteer button should be visible on active names
-    const volunteerButton = activeItem.getByRole('button', { name: /volunteer testvolunteer/i });
-    await expect(volunteerButton).toBeVisible();
-
-    // Exclude the name
-    await sidebarPage.excludeName('TESTVOLUNTEER');
-
-    // Hover over the now-excluded name
-    const excludedItem = sidebarPage.row('TESTVOLUNTEER');
-    await excludedItem.hover();
-
-    // Volunteer button should NOT be present for excluded names
-    const excludedVolunteerButton = excludedItem.getByRole('button', {
-      name: /volunteer testvolunteer/i,
-    });
-    await expect(excludedVolunteerButton).not.toBeVisible();
+  test('offers volunteering only for active participants', async ({ sidebarPage }) => {
+    const menu = await sidebarPage.openActions('ALEX');
+    await expect(menu.getByRole('menuitem', { name: 'Volunteer' })).toBeVisible();
+    await menu.getByRole('menuitem', { name: 'Exclude from spins' }).click();
+    await sidebarPage.openActions('ALEX');
+    await expect(menu.getByRole('menuitem', { name: 'Include in spins' })).toBeVisible();
+    await expect(menu.getByRole('menuitem', { name: 'Volunteer' })).toHaveCount(0);
   });
 
   test('clicking volunteer moves name to excluded section', async ({ sidebarPage }) => {

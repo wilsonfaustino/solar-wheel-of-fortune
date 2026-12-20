@@ -33,28 +33,101 @@ const defaultProps = {
   onClearUnavailability: vi.fn(),
 };
 
+const openMenu = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.click(screen.getByRole('button', { name: /actions for alice/i }));
+};
+
 describe('NameListItem', () => {
-  it('should show volunteer button for active names', () => {
+  it('should show a persistent action menu trigger with a 44px target', () => {
     render(<NameListItem {...defaultProps} />);
 
-    expect(screen.getByRole('button', { name: /volunteer alice/i })).toBeInTheDocument();
+    const trigger = screen.getByRole('button', { name: /actions for alice/i });
+    expect(trigger).toHaveClass('size-11');
+    expect(trigger.parentElement).not.toHaveClass('opacity-0');
   });
 
-  it('should not show volunteer button for excluded names', () => {
-    const excludedName: Name = { ...mockName, isExcluded: true };
-    render(<NameListItem {...defaultProps} name={excludedName} />);
+  it('should open the menu from the keyboard', async () => {
+    const user = userEvent.setup();
+    render(<NameListItem {...defaultProps} />);
 
-    expect(screen.queryByRole('button', { name: /volunteer alice/i })).not.toBeInTheDocument();
+    screen.getByRole('button', { name: /actions for alice/i }).focus();
+    await user.keyboard('{Enter}');
+
+    expect(await screen.findByRole('menuitem', { name: /volunteer/i })).toBeInTheDocument();
   });
 
-  it('should call onVolunteer with name id when volunteer button clicked', async () => {
+  it('should show volunteer item for active names', async () => {
+    const user = userEvent.setup();
+    render(<NameListItem {...defaultProps} />);
+    await openMenu(user);
+
+    expect(screen.getByRole('menuitem', { name: /volunteer/i })).toBeInTheDocument();
+  });
+
+  it('should not show volunteer item for excluded names', async () => {
+    const user = userEvent.setup();
+    render(<NameListItem {...defaultProps} name={{ ...mockName, isExcluded: true }} />);
+    await openMenu(user);
+
+    expect(screen.queryByRole('menuitem', { name: /volunteer/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: /include in spins/i })).toBeInTheDocument();
+  });
+
+  it('should call onVolunteer with name id when volunteer item selected', async () => {
     const onVolunteer = vi.fn();
     const user = userEvent.setup();
     render(<NameListItem {...defaultProps} onVolunteer={onVolunteer} />);
+    await openMenu(user);
 
-    await user.click(screen.getByRole('button', { name: /volunteer alice/i }));
+    await user.click(screen.getByRole('menuitem', { name: /volunteer/i }));
 
     expect(onVolunteer).toHaveBeenCalledWith(mockName.id);
+  });
+
+  it('should call onToggleExclude from the menu', async () => {
+    const onToggleExclude = vi.fn();
+    const user = userEvent.setup();
+    render(<NameListItem {...defaultProps} onToggleExclude={onToggleExclude} />);
+    await openMenu(user);
+
+    await user.click(screen.getByRole('menuitem', { name: /exclude from spins/i }));
+
+    expect(onToggleExclude).toHaveBeenCalledWith(mockName.id);
+  });
+
+  it('should call onDelete from the menu', async () => {
+    const onDelete = vi.fn();
+    const user = userEvent.setup();
+    render(<NameListItem {...defaultProps} onDelete={onDelete} />);
+    await openMenu(user);
+
+    await user.click(screen.getByRole('menuitem', { name: /delete/i }));
+
+    expect(onDelete).toHaveBeenCalledWith(mockName.id);
+  });
+
+  it('should enter edit mode from the menu and save with Enter', async () => {
+    const onEdit = vi.fn();
+    const user = userEvent.setup();
+    render(<NameListItem {...defaultProps} onEdit={onEdit} />);
+    await openMenu(user);
+
+    await user.click(screen.getByRole('menuitem', { name: /edit/i }));
+    const input = screen.getByRole('textbox');
+    expect(input).toHaveFocus();
+    await user.clear(input);
+    await user.type(input, 'BOB{Enter}');
+
+    expect(onEdit).toHaveBeenCalledWith(mockName.id, 'BOB');
+  });
+
+  it('should keep a long name fully visible', () => {
+    const longValue = 'ALEXANDRA MARIA CONSTANTINOPOLITANOS-VANDERBILT THE THIRD';
+    render(<NameListItem {...defaultProps} name={{ ...mockName, value: longValue }} />);
+
+    const label = screen.getByText(longValue);
+    expect(label).not.toHaveClass('truncate');
+    expect(label).toHaveClass('break-words');
   });
 
   describe('unavailability', () => {
@@ -70,7 +143,8 @@ describe('NameListItem', () => {
       const user = userEvent.setup();
       render(<NameListItem {...defaultProps} />);
 
-      await user.click(screen.getByRole('button', { name: /set availability for alice/i }));
+      await openMenu(user);
+      await user.click(screen.getByRole('menuitem', { name: /set availability/i }));
 
       expect(
         await screen.findByRole('dialog', { name: /alice availability/i })
@@ -82,7 +156,8 @@ describe('NameListItem', () => {
       const user = userEvent.setup();
       render(<NameListItem {...defaultProps} onSetUnavailability={onSetUnavailability} />);
 
-      await user.click(screen.getByRole('button', { name: /set availability for alice/i }));
+      await openMenu(user);
+      await user.click(screen.getByRole('menuitem', { name: /set availability/i }));
       await user.click(await screen.findByRole('button', { name: /today only/i }));
 
       expect(onSetUnavailability).toHaveBeenCalledWith(mockName.id, today, today, undefined);
@@ -100,7 +175,8 @@ describe('NameListItem', () => {
         />
       );
 
-      await user.click(screen.getByRole('button', { name: /set availability for alice/i }));
+      await openMenu(user);
+      await user.click(screen.getByRole('menuitem', { name: /set availability/i }));
       await user.click(await screen.findByRole('button', { name: /mark available/i }));
 
       expect(onClearUnavailability).toHaveBeenCalledWith(mockName.id);
@@ -216,11 +292,13 @@ describe('NameListItem', () => {
       expect(screen.getByTestId('name-item-name-1')).toHaveClass('opacity-100');
     });
 
-    it('should grey out an unavailable name and hide the volunteer button', () => {
+    it('should grey out an unavailable name and hide the volunteer item', async () => {
+      const user = userEvent.setup();
       render(<NameListItem {...defaultProps} name={unavailableName} />);
 
       expect(screen.getByTestId('name-item-name-1')).toHaveClass('opacity-50');
-      expect(screen.queryByRole('button', { name: /volunteer alice/i })).not.toBeInTheDocument();
+      await openMenu(user);
+      expect(screen.queryByRole('menuitem', { name: /volunteer/i })).not.toBeInTheDocument();
     });
   });
 });

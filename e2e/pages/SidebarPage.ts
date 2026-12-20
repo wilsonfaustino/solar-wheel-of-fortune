@@ -12,15 +12,11 @@ export class SidebarPage extends BasePage {
   constructor(page: Page) {
     super(page);
     this.addNameInput = page.getByPlaceholder(/enter name/i);
-    this.addButton = page.getByRole('button', { name: /add name/i });
-    this.bulkImportButton = page.getByRole('button', { name: /bulk import/i });
-    // List selector button contains "ACTIVE LIST" text
-    this.listSelector = page.locator('button:has-text("ACTIVE LIST")').first();
+    this.addButton = page.getByRole('button', { name: 'Add name', exact: true });
+    this.bulkImportButton = page.getByRole('button', { name: /paste names/i });
+    this.listSelector = page.getByRole('button', { name: /active list/i });
     this.listMenu = page.getByRole('menu');
-    // Name items are divs containing edit/delete buttons
-    this.nameItems = page
-      .locator('.group')
-      .filter({ has: page.getByRole('button', { name: /edit/i }) });
+    this.nameItems = page.getByTestId(/^name-item-/);
   }
 
   async addName(name: string) {
@@ -32,21 +28,25 @@ export class SidebarPage extends BasePage {
     await this.bulkImportButton.click();
     const textarea = this.page.getByRole('textbox', { name: /paste names/i });
     await textarea.fill(names.join('\n'));
-    const importButton = this.page.getByRole('button', { name: /^import$/i });
+    const importButton = this.page.getByRole('button', { name: /^add names$/i });
     await importButton.click();
   }
 
+  async openActions(name: string) {
+    await this.row(name)
+      .getByRole('button', { name: /actions for/i })
+      .click();
+    return this.page.getByRole('menu');
+  }
+
   async excludeName(name: string) {
-    const item = this.row(name);
-    const excludeButton = item.getByRole('button', { name: /exclude/i });
-    await excludeButton.click();
+    const menu = await this.openActions(name);
+    await menu.getByRole('menuitem', { name: 'Exclude from spins' }).click();
   }
 
   async openAvailability(name: string) {
-    const item = this.row(name);
-    await item
-      .getByRole('button', { name: new RegExp(`set availability for ${name}`, 'i') })
-      .click();
+    const menu = await this.openActions(name);
+    await menu.getByRole('menuitem', { name: 'Set availability' }).click();
     return this.page.getByRole('dialog', { name: new RegExp(`${name} availability`, 'i') });
   }
 
@@ -78,12 +78,8 @@ export class SidebarPage extends BasePage {
   }
 
   async clickVolunteer(name: string) {
-    const item = this.row(name);
-    await item.hover();
-    const volunteerButton = item.getByRole('button', {
-      name: new RegExp(`volunteer ${name}`, 'i'),
-    });
-    await volunteerButton.click();
+    const menu = await this.openActions(name);
+    await menu.getByRole('menuitem', { name: 'Volunteer' }).click();
   }
 
   // List management methods

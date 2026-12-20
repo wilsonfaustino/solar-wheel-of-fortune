@@ -1,5 +1,5 @@
 import * as Dialog from '@radix-ui/react-dialog';
-import { Plus, Upload } from 'lucide-react';
+import { ClipboardPaste, Plus } from 'lucide-react';
 import { memo, useCallback, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { MAX_NAME_LENGTH } from '../../constants/defaults';
@@ -56,10 +56,9 @@ function AddNameFormComponent({ onAddName, onBulkImport }: Readonly<AddNameFormP
   const showCharCount = charCount > 80;
 
   return (
-    <div className="px-4 py-4 border-b border-b-border-light">
-      {/* Add Name Form */}
-      <form onSubmit={handleSubmit} className="flex gap-2">
-        <div className="flex-1">
+    <div className="flex shrink-0 items-start gap-2 px-4 py-2 border-b border-b-white/10">
+      <form onSubmit={handleSubmit} className="flex min-w-0 flex-1 gap-2">
+        <div className="flex-1 min-w-0">
           <input
             type="text"
             value={inputValue}
@@ -68,7 +67,8 @@ function AddNameFormComponent({ onAddName, onBulkImport }: Readonly<AddNameFormP
               setError('');
             }}
             placeholder="Enter name..."
-            className="w-full px-3 py-3 h-11 font-mono text-sm text-text bg-black/50 border border-border-light shadow-none focus:shadow-xs focus:shadow-accent focus:outline-none placeholder:text-white/30 "
+            aria-label="Name to add"
+            className="w-full px-3 h-11 font-mono text-sm text-text bg-black/50 border border-white/20 focus:border-accent focus:outline-none placeholder:text-text/40"
             maxLength={MAX_NAME_LENGTH}
           />
           {showCharCount && (
@@ -87,26 +87,25 @@ function AddNameFormComponent({ onAddName, onBulkImport }: Readonly<AddNameFormP
           type="submit"
           variant="tech"
           size="tech-default"
-          className="text-sm"
+          className="w-11 px-0"
           aria-label="Add name"
         >
           <Plus className="size-4" />
         </Button>
       </form>
 
-      {/* Bulk Import Link */}
       <Button
         type="button"
         onClick={() => setShowBulkImport(true)}
         variant="tech-ghost"
-        size="sm"
-        className="mt-3 text-xs"
+        aria-label="Paste names"
+        title="Paste names"
+        className="px-1 gap-1 text-xs tracking-normal text-text/80"
       >
-        <Upload className="size-3" />
-        BULK IMPORT
+        <ClipboardPaste className="size-4" />
+        Paste
       </Button>
 
-      {/* Bulk Import Modal */}
       {showBulkImport && (
         <Dialog.Root
           open
@@ -118,16 +117,24 @@ function AddNameFormComponent({ onAddName, onBulkImport }: Readonly<AddNameFormP
         >
           <Dialog.Portal>
             <Dialog.Overlay className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50" />
-            <Dialog.Content className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 p-6 max-w-lg w-full bg-black border border-border-light z-50 focus:outline-none">
-              <Dialog.Title className="font-mono text-lg mb-4 tracking-wider text-accent">
-                BULK IMPORT
+            <Dialog.Content className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 p-6 max-h-[95dvh] overflow-y-auto max-w-lg w-[calc(100%-2rem)] bg-zinc-950 border border-border-light z-50 focus:outline-none">
+              <Dialog.Title className="font-mono text-lg mb-2 text-accent">
+                Paste names
               </Dialog.Title>
+              <Dialog.Description className="font-mono text-sm mb-4 text-text/60">
+                One name per line. Blank lines are skipped.
+              </Dialog.Description>
               <textarea
                 value={bulkText}
-                onChange={(e) => setBulkText(e.target.value)}
-                placeholder="Paste names (one per line)"
-                className="w-full h-64 px-3 py-2 font-mono text-sm text-text border border-border-light bg-black/50 shadow-none focus:shadow-xs focus:shadow-accent focus:outline-none placeholder:text-white/30 resize-none"
+                onChange={(e) => {
+                  setBulkText(e.target.value);
+                  setError('');
+                }}
+                aria-label="Paste names"
+                placeholder={'Alex\nJordan\nCasey'}
+                className="w-full h-[min(16rem,35dvh)] px-3 py-2 font-mono text-sm text-text border border-white/20 bg-black/50 focus:border-accent focus:outline-none placeholder:text-text/40 resize-none"
               />
+              {error && <p className="text-xs text-red-400 font-mono mt-2">{error}</p>}
               <div className="flex gap-2 mt-4">
                 <Button
                   type="button"
@@ -137,7 +144,7 @@ function AddNameFormComponent({ onAddName, onBulkImport }: Readonly<AddNameFormP
                   size="tech-default"
                   className="flex-1 text-sm"
                 >
-                  IMPORT
+                  Add names
                 </Button>
                 <Dialog.Close asChild>
                   <Button
@@ -146,7 +153,7 @@ function AddNameFormComponent({ onAddName, onBulkImport }: Readonly<AddNameFormP
                     size="tech-default"
                     className="text-sm"
                   >
-                    CANCEL
+                    Cancel
                   </Button>
                 </Dialog.Close>
               </div>

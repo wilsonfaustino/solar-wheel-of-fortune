@@ -48,6 +48,7 @@ function NamesPanel() {
       />
       <AddNameForm onAddName={actions.addName} onBulkImport={actions.bulkAddNames} />
       <NameListDisplay
+        key={activeListId}
         names={names}
         onEdit={editName}
         onDelete={actions.deleteName}

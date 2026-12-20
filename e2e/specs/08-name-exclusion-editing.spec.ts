@@ -1,29 +1,26 @@
 import { expect, test } from '../fixtures/localStorage.fixture';
 
 test.describe('Name Exclusion and Editing', () => {
-  test('should reveal the row actions on hover', async ({ sidebarPage }) => {
-    // Wait for name list to load
-    await expect(sidebarPage.nameItems).toHaveCount(12);
-
-    const nameItem = sidebarPage.row('ALEX');
-    const excludeButton = nameItem.getByRole('button', { name: /exclude/i });
-    // The row actions are always rendered and fade in on hover, which toBeVisible ignores
-    const rowActions = excludeButton.locator('..');
-
-    await expect(rowActions).toHaveCSS('opacity', '0');
-
-    await nameItem.hover();
-
-    await expect(rowActions).toHaveCSS('opacity', '1');
-    await expect(nameItem.getByRole('button', { name: /edit alex/i })).toBeVisible();
+  test('exposes actions without hover and supports keyboard editing', async ({
+    sidebarPage,
+    page,
+  }) => {
+    const trigger = sidebarPage.row('ALEX').getByRole('button', { name: 'Actions for ALEX' });
+    await expect(trigger).toBeVisible();
+    await trigger.press('Space');
+    await page.getByRole('menuitem', { name: 'Edit' }).click();
+    const input = page.getByRole('textbox', { name: 'Edit ALEX' });
+    await expect(input).toBeFocused();
+    await input.fill('Rob');
+    await input.press('Enter');
+    await expect(sidebarPage.row('ROB')).toBeVisible();
+    await expect(page.getByTestId('wheel-result')).toHaveCount(0);
   });
 
-  test('should display selection count badge', async ({ wheelPage, page }) => {
-    // Spin wheel to select ALEX
+  test('should display selection count badge', async ({ wheelPage, sidebarPage }) => {
     await wheelPage.spin();
-
-    // Check if any name has a selection badge (count badge)
-    await expect(page.locator('.group .px-2.py-0\\.5').first()).toBeVisible();
+    const picked = await wheelPage.result.innerText();
+    await expect(sidebarPage.row(picked).getByText('1x')).toBeVisible();
   });
 
   test('should exclude name from wheel', async ({ sidebarPage, wheelPage }) => {
