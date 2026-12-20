@@ -9,7 +9,7 @@ test.describe('Auto-Exclude Selected Names', () => {
 
     await wheelPage.spin();
 
-    await expect(wheelPage.toast).toContainText(/selected/i);
+    await expect(wheelPage.result).toBeVisible();
 
     await page.clock.runFor(AUTO_EXCLUDE_DELAY_MS);
 

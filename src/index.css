@@ -323,3 +323,124 @@ body {
     animation: none;
   }
 }
+
+/* Size against the actual space left by the toolbar and optional schedule. */
+.wheel-stage {
+  container-type: size;
+  overflow: clip;
+  flex: 1 0 300px;
+  width: 100%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--color-accent) 4%, transparent),
+    transparent
+  );
+}
+
+.wheel-face {
+  position: relative;
+  width: min(100cqw, 100cqh, 1200px);
+  aspect-ratio: 1;
+  container-type: inline-size;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-mono);
+}
+
+.wheel-center {
+  position: relative;
+  width: 39%;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 2cqi;
+  font-size: clamp(12px, 2.3cqi, 18px);
+}
+
+.wheel-center > div {
+  min-width: 0;
+  width: 100%;
+}
+
+.wheel-winner strong {
+  display: block;
+  overflow-wrap: anywhere;
+
+  color: var(--color-accent);
+  line-height: 1.12;
+  margin: 0.7cqi 0 1.2cqi;
+}
+
+.wheel-winner[data-long] strong {
+  max-height: 14cqi;
+  overflow-y: auto;
+}
+
+.wheel-caption {
+  display: block;
+  text-transform: uppercase;
+  font-size: clamp(10px, 1.8cqi, 16px);
+  letter-spacing: 0.2em;
+  opacity: 0.7;
+}
+
+.wheel-count {
+  opacity: 0.78;
+}
+
+.wheel-spin {
+  min-height: 44px;
+  padding: 1.8cqi 4cqi;
+  font-size: clamp(13px, 2.6cqi, 24px);
+  line-height: 1.2;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  background: var(--color-accent);
+  color: var(--color-background);
+  border-radius: 100px;
+  transition:
+    box-shadow 160ms ease,
+    transform 160ms ease;
+}
+
+.wheel-spin:hover:enabled {
+  box-shadow: 0 0 28px var(--color-accent-30);
+  transform: scale(1.04);
+}
+
+.wheel-spin:disabled {
+  opacity: 0.7;
+}
+
+.wheel-spin:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wheel-winner {
+    animation: reveal 320ms ease-out;
+  }
+}
+
+@keyframes reveal {
+  from {
+    transform: scale(0.9);
+    opacity: 0;
+  }
+}
+
+@container (width < 440px) {
+  .wheel-center {
+    gap: 1.5cqi;
+  }
+  .wheel-caption {
+    display: none;
+  }
+  .wheel-spin {
+    padding-inline: 3cqi;
+  }
+}

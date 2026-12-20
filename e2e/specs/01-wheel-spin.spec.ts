@@ -8,18 +8,16 @@ test.describe('Wheel Spin Animation', () => {
     // Click center button to spin
     await wheelPage.spin();
 
-    // Verify toast notification appears with selected name
     const selectedName = await wheelPage.getSelectedName();
     expect(selectedName).toBeTruthy();
-    expect(selectedName).toMatch(/selected/i);
+    await expect(wheelPage.spinButton).toHaveAccessibleName('Spin again');
   });
 
   test('should spin wheel on Space key press', async ({ wheelPage }) => {
     // Press Space to trigger spin
     await wheelPage.spinViaKeyboard();
 
-    // Verify toast appears
-    await expect(wheelPage.toast).toBeVisible();
+    await expect(wheelPage.result).toBeVisible();
   });
 
   test.describe('with the spin animation', () => {
@@ -29,11 +27,11 @@ test.describe('Wheel Spin Animation', () => {
       wheelPage,
     }) => {
       // Start spin without awaiting completion
-      void wheelPage.centerButton.click();
+      void wheelPage.spinButton.click();
 
-      await expect(wheelPage.centerButton).toBeDisabled();
-      await expect(wheelPage.centerButton).toBeEnabled({ timeout: 10000 });
-      await expect(wheelPage.toast).toContainText(/selected/i);
+      await expect(wheelPage.spinButton).toBeDisabled();
+      await expect(wheelPage.spinButton).toBeEnabled({ timeout: 10000 });
+      await expect(wheelPage.result).toBeVisible();
     });
   });
 });

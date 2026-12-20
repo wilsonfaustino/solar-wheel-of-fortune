@@ -5,12 +5,12 @@ import { CycleWidget, EventCountdownBadge, MemorialBanner } from './components/c
 import { Footer } from './components/Footer';
 import { MobileHeader } from './components/MobileHeader';
 import { NameManagementSidebar } from './components/sidebar';
-import { showSelectionToast, Toaster } from './components/toast';
+import { Toaster } from './components/toast';
 import { GlitchText } from './components/ui/GlitchText';
 import { RadialWheel, type RadialWheelRef } from './components/wheel';
 import { THEMES } from './constants/themes';
 import { useKeyboardShortcuts, useMediaQuery } from './hooks';
-import { selectActiveNames, useNameStore } from './stores/useNameStore';
+import { selectActiveList, selectActiveNames, useNameStore } from './stores/useNameStore';
 import { useSettingsStore } from './stores/useSettingsStore';
 import type { Name } from './types/name';
 import { scheduleAutoExclude } from './utils/autoExclude';
@@ -24,6 +24,10 @@ const MobileSidebar = lazy(() =>
 
 function App() {
   const wheelRef = useRef<RadialWheelRef>(null);
+  const finishExclusion = useRef<(() => void) | undefined>(undefined);
+  const [manageRequest, setManageRequest] = useState(0);
+  const sidebar = useRef<HTMLElement>(null);
+  const list = useNameStore(selectActiveList);
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const isLargeScreen = useMediaQuery('(min-width: 1024px)');
@@ -39,10 +43,26 @@ function App() {
   }, [currentTheme]);
 
   const handleSelect = useCallback((name: Name) => {
-    useNameStore.getState().selectName(name.id, 'wheel');
-    showSelectionToast(name);
-    scheduleAutoExclude(name.id, () => wheelRef.current?.clearSelection());
+    const state = useNameStore.getState();
+    state.selectName(name.id, 'wheel');
+    finishExclusion.current = scheduleAutoExclude(name.id, () =>
+      wheelRef.current?.clearSelection(name.id)
+    );
   }, []);
+
+  const getSpinNames = useCallback(() => {
+    // A rapid second spin must use the post-exclusion roster.
+    finishExclusion.current?.();
+    return selectActiveNames(useNameStore.getState());
+  }, []);
+
+  function manageNames() {
+    if (isLargeScreen) setManageRequest((n) => n + 1);
+    else setSidebarOpen(true);
+  }
+  useEffect(() => {
+    if (manageRequest) sidebar.current?.querySelector('input')?.focus();
+  }, [manageRequest]);
 
   const handleToggleSidebar = useCallback(() => {
     setSidebarOpen((prev) => !prev);
@@ -64,7 +84,11 @@ function App() {
         {/* Main Content Area */}
         <div className="flex-1 flex overflow-hidden">
           {/* Desktop Sidebar */}
-          {isLargeScreen && <NameManagementSidebar />}
+          {isLargeScreen && (
+            <aside ref={sidebar} className="shrink-0" aria-label="Manage wheel">
+              <NameManagementSidebar key={manageRequest} />
+            </aside>
+          )}
 
           {/* Mobile/Tablet Sidebar Drawer */}
           {!isLargeScreen && (
@@ -79,9 +103,17 @@ function App() {
           <div className="flex-1 flex flex-col items-center justify-center gap-4 p-4 sm:p-6 lg:p-8 relative">
             <Toaster />
             <CycleWidget />
-            <div className="relative w-full sm:max-w-2xl lg:max-w-4xl h-full flex items-center justify-center">
-              <RadialWheel ref={wheelRef} names={names} onSelect={handleSelect} />
-
+            <div className="wheel-stage relative">
+              <RadialWheel
+                key={list?.id}
+                ref={wheelRef}
+                names={names}
+                roster={list?.names}
+                latestPick={list?.history.at(-1)}
+                getSpinNames={getSpinNames}
+                onSelect={handleSelect}
+                onManage={manageNames}
+              />
               <div className="absolute top-2 sm:top-4 lg:top-8 left-1/2 -translate-x-1/2 text-xs tracking-wider font-mono text-text/40">
                 {isMatrixTheme ? <GlitchText>{instructionText}</GlitchText> : instructionText}
               </div>

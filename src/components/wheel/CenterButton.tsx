@@ -1,35 +1,60 @@
-import { Sparkles } from 'lucide-react';
 import { memo } from 'react';
 
 interface CenterButtonProps {
   onClick: () => void;
   isSpinning: boolean;
-  disabled?: boolean;
+  disabled: boolean;
+  winner?: string;
+  count: number;
+  onManage?: () => void;
+  empty: boolean;
 }
 
-function CenterButtonComponent({ onClick, isSpinning, disabled }: Readonly<CenterButtonProps>) {
+function CenterButtonComponent({
+  onClick,
+  isSpinning,
+  disabled,
+  winner,
+  count,
+  onManage,
+  empty,
+}: Readonly<CenterButtonProps>) {
+  const label = winner ? 'Spin again' : 'Spin';
+  const needsNames = disabled && !isSpinning;
+  const manageLabel = empty ? 'Add names' : 'Manage names';
+  const action = needsNames && onManage ? manageLabel : label;
+  const status = `${count} eligible`;
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled || isSpinning}
-      className="relative z-10 group"
-      aria-label="Randomize selection"
-    >
-      <div className="relative flex items-center justify-center w-24 h-24 rounded-full backdrop-blur-sm transition-all duration-300 disabled:cursor-not-allowed border border-text bg-black/40">
-        <Sparkles
-          className="size-8 transition-transform duration-300 text-text opacity-80 group-hover:scale-150"
-          strokeWidth={2}
-        />
+    <div className="wheel-center">
+      <div aria-live="polite" aria-atomic="true">
+        {winner && (
+          <div className="wheel-winner" data-long={winner.length > 24 || undefined}>
+            <span className="wheel-caption">Selected</span>
+            <strong
+              data-testid="wheel-result"
+              style={{
+                fontSize: `clamp(14px, ${Math.min(7.4, 58 / winner.length)}cqi, 78px)`,
+              }}
+            >
+              {winner}
+            </strong>
+          </div>
+        )}
+        {!winner && needsNames && (
+          <p>{empty ? 'Add or paste names to start' : 'No one is eligible'}</p>
+        )}
+        {!needsNames && <p className="wheel-count">{isSpinning ? 'Picking…' : status}</p>}
       </div>
-
-      {isSpinning && (
-        <>
-          <div className="absolute inset-0 rounded-full animate-ping-custom border border-text opacity-30" />
-          <div className="absolute inset-0 rounded-full animate-ping-custom delay-500 border border-text opacity-20" />
-        </>
-      )}
-    </button>
+      <button
+        type="button"
+        aria-label={action}
+        onClick={needsNames ? onManage : onClick}
+        disabled={isSpinning || (needsNames && !onManage)}
+        className="wheel-spin"
+      >
+        {isSpinning ? 'Spinning…' : action}
+      </button>
+    </div>
   );
 }
 

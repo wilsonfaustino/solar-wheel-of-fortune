@@ -79,7 +79,7 @@ describe('RadialWheel', () => {
 
   it('should render spin button', () => {
     render(<RadialWheel names={MOCK_NAMES} onSelect={vi.fn()} />);
-    expect(screen.getByRole('button', { name: /randomize selection/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^spin$/i })).toBeInTheDocument();
   });
 
   it('should render with empty names list', () => {
@@ -126,13 +126,13 @@ describe('RadialWheel', () => {
 
   it('should disable the spin button when names list is empty', () => {
     render(<RadialWheel names={[]} onSelect={vi.fn()} />);
-    const spinButton = screen.getByRole('button', { name: /randomize selection/i });
+    const spinButton = screen.getByRole('button', { name: /^spin$/i });
     expect(spinButton).toBeDisabled();
   });
 
   it('should enable the spin button when names are present', () => {
     render(<RadialWheel names={MOCK_NAMES} onSelect={vi.fn()} />);
-    const spinButton = screen.getByRole('button', { name: /randomize selection/i });
+    const spinButton = screen.getByRole('button', { name: /^spin$/i });
     expect(spinButton).not.toBeDisabled();
   });
 
@@ -144,14 +144,14 @@ describe('RadialWheel', () => {
       wheelRef.current?.spin();
     });
 
-    const spinButton = screen.getByRole('button', { name: /randomize selection/i });
+    const spinButton = screen.getByRole('button', { name: /^spin$/i });
     expect(spinButton).toBeDisabled();
   });
 
   it('should disable the spin button after CenterButton click', async () => {
     const user = userEvent.setup();
     render(<RadialWheel names={MOCK_NAMES} onSelect={vi.fn()} />);
-    const spinButton = screen.getByRole('button', { name: /randomize selection/i });
+    const spinButton = screen.getByRole('button', { name: /^spin$/i });
 
     await user.click(spinButton);
 
@@ -166,7 +166,7 @@ describe('RadialWheel', () => {
       wheelRef.current?.spin();
     });
 
-    const spinButton = screen.getByRole('button', { name: /randomize selection/i });
+    const spinButton = screen.getByRole('button', { name: /^spin$/i });
     expect(spinButton).toBeDisabled();
 
     // Calling spin a second time while spinning should be a no-op
@@ -202,8 +202,7 @@ describe('RadialWheel', () => {
       expect.objectContaining({ id: expect.any(String), value: expect.any(String) })
     );
 
-    // After animation completes, spinning state is cleared and button re-enables
-    const spinButton = screen.getByRole('button', { name: /randomize selection/i });
+    const spinButton = screen.getByRole('button', { name: /^spin again$/i });
     expect(spinButton).not.toBeDisabled();
   });
 
@@ -244,7 +243,7 @@ describe('RadialWheel', () => {
         wheelRef.current?.spin();
       });
 
-      expect(screen.getByRole('button', { name: /randomize selection/i })).toBeDisabled();
+      expect(screen.getByRole('button', { name: /^spin$/i })).toBeDisabled();
       expect(onSelect).not.toHaveBeenCalled();
     });
 

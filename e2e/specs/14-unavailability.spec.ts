@@ -22,8 +22,12 @@ test.describe('Unavailability', () => {
   test.describe('with every name unavailable', () => {
     test.use({ seededUnavailableToday: DEFAULT_NAMES });
 
-    test('disables spin when every name is unavailable', async ({ wheelPage }) => {
-      await expect(wheelPage.centerButton).toBeDisabled();
+    test('swaps spin for a manage names action when every name is unavailable', async ({
+      wheelPage,
+      page,
+    }) => {
+      await expect(wheelPage.spinButton).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Manage names' })).toBeEnabled();
     });
   });
 

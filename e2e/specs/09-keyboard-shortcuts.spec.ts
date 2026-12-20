@@ -14,7 +14,19 @@ test.describe('Keyboard Shortcuts', () => {
     // Verify input still contains "John Doe" (space was not interpreted as spin command)
     await expect(sidebarPage.addNameInput).toHaveValue('John Doe');
 
-    // Verify no toast appeared (which would indicate a spin)
-    await expect(wheelPage.toast).toHaveCount(0);
+    // Verify no result appeared (which would indicate a spin)
+    await expect(wheelPage.result).toHaveCount(0);
+  });
+
+  test('Space changes the focused switch without recording a draw', async ({
+    settingsPage,
+    sidebarPage,
+    historyPage,
+  }) => {
+    await sidebarPage.openTab('settings');
+    await settingsPage.soundSwitch.press('Space');
+    await expect(settingsPage.soundSwitch).toBeChecked();
+    await sidebarPage.openTab('history');
+    await expect(historyPage.noHistoryMessage).toBeVisible();
   });
 });

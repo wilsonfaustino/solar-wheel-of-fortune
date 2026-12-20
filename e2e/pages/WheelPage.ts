@@ -3,26 +3,25 @@ import { NAME_STORE_KEY } from '../utils/storage';
 import { BasePage } from './BasePage';
 
 export class WheelPage extends BasePage {
-  readonly centerButton: Locator;
+  readonly spinButton: Locator;
   readonly nameLabels: Locator;
   readonly labelTexts: Locator;
-  readonly toast: Locator;
+  /** Persistent result panel; replaces the old selection toast. */
+  readonly result: Locator;
   /** NameLabel renders the selected name with weight 600; there is no selected attribute. */
   readonly selectedLabel: Locator;
 
   constructor(page: Page) {
     super(page);
-    this.centerButton = page.getByRole('button', {
-      name: /randomize selection/i,
-    });
+    this.spinButton = page.getByRole('button', { name: /^spin( again)?$/i });
     this.nameLabels = page.locator('g[data-index]');
     this.labelTexts = page.locator('g[data-index] text');
-    this.toast = page.locator('.toast-container').first();
+    this.result = page.getByTestId('wheel-result');
     this.selectedLabel = page.locator('g[data-index] text[font-weight="600"]');
   }
 
   async spin() {
-    await this.spinWith(() => this.centerButton.click());
+    await this.spinWith(() => this.spinButton.click());
   }
 
   async spinViaKeyboard() {
@@ -49,8 +48,8 @@ export class WheelPage extends BasePage {
   }
 
   async getSelectedName(): Promise<string | null> {
-    await this.toast.waitFor({ timeout: 10000 });
-    return await this.toast.textContent();
+    await this.result.waitFor({ state: 'visible', timeout: 10000 });
+    return (await this.result.textContent())?.trim() ?? null;
   }
 
   async verifyNamesDisplayed(count: number) {

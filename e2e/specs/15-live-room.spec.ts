@@ -34,7 +34,7 @@ test.describe('Live room', () => {
     await guestSidebar.addName('FROMGUEST');
     await expect(hostSidebar.nameItems.filter({ hasText: 'FROMGUEST' })).toBeVisible();
 
-    await new WheelPage(hostPage).centerButton.click();
+    await new WheelPage(hostPage).spinButton.click();
     await expect(guestPage.locator('[data-sonner-toast]')).toContainText('SELECTED');
 
     await hostPage.context().close();
