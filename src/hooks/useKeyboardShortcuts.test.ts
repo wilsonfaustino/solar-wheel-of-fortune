@@ -40,6 +40,16 @@ describe('useKeyboardShortcuts', () => {
     });
   });
 
+  it.each(['button', 'select', 'a'])('leaves Space on a focused %s alone', (tag) => {
+    const onSpinTrigger = vi.fn();
+    renderHook(() => useKeyboardShortcuts({ onSpinTrigger }));
+    const control = document.createElement(tag);
+    document.body.append(control);
+    expect(fireEvent.keyDown(control, { code: 'Space' })).toBe(true);
+    expect(onSpinTrigger).not.toHaveBeenCalled();
+    control.remove();
+  });
+
   describe('Space key inside dialogs', () => {
     it('should NOT trigger onSpinTrigger or block the button when Space pressed in a dialog', () => {
       const onSpinTrigger = vi.fn();
